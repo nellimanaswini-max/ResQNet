@@ -2,7 +2,7 @@
 
 ResQNet connects citizens reporting emergencies, volunteers working on assignments and operations teams coordinating the response. The first target is a Smart India Hackathon demonstration using fictional incidents.
 
-**Modules 01 through 12 implemented.** Guests can explore a fictional flood response at `/`. Signed-in users return to their dashboard. The local status page checks API and database readiness. No emergency reporting or dispatch is available.
+**Modules 01 through 13 implemented.** Guests can explore a fictional flood response at `/`. Signed-in users return to their dashboard. The local status page checks API and database readiness. No emergency reporting or dispatch is available.
 
 ## Start here
 
@@ -65,7 +65,9 @@ A citizen submits one report. Operations reviews the report, assigns a volunteer
 
 Open http://localhost:3000/signup to register a fictional citizen. Use a password of at least 12 characters and at most 72 UTF-8 bytes. All roles sign in at /login. Citizens land on /citizen. Staff land on /operations or /volunteer. See /status for diagnostics.
 
-From backend, an administrator can run .venv/Scripts/python.exe manage_staff.py volunteer or .venv/Scripts/python.exe manage_staff.py operations and answer the prompts. No default staff accounts are installed.
+After migration 0009, run `.venv/Scripts/python.exe manage_staff.py owner` once from backend in a private terminal. Use a fresh email and a unique password. Only a trusted administrator should have shell and database access. The database allows one owner. There is no online admin registration. Sign in at /admin/login and review Volunteer applications in the operations dashboard. Refresh the list to see new requests. Existing staff do not gain owner rights.
+
+Volunteers apply at /volunteer/signup with a name, email and password. Use /volunteer/login to check the decision. Pending and declined accounts cannot sign in. Verify the applicant separately before approval because email ownership is not verified.
 
 The setup script generates JWT_SECRET_KEY for local use. COOKIE_SECURE=false is for local HTTP only. Before deployment use HTTPS, secure cookies and a reviewed origin configuration. Recovery, email verification and rate limiting remain future work. Run pytest against the local demo database only. Tests insert and remove temporary accounts.
 

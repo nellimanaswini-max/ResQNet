@@ -45,7 +45,7 @@ export function label(value:string){
 export type Incident = {
   id:string; category:string; description:string; location_label:string; priority:string|null;
   latitude:number; longitude:number; created_at:string; status:string; version:number;
-  review_reason:string|null; task_status:string|null; volunteer:string|null; public_summary:string|null;
+  volunteer_brief:string|null; review_reason:string|null; task_status:string|null; volunteer:string|null; public_summary:string|null;
 };
 export type Queue = {items:Incident[];volunteers:{id:string;display_name:string}[]};
 export type Actions = ReturnType<typeof useDesk<Queue>>;

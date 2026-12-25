@@ -1,54 +1,32 @@
 ﻿# Response workflow
 
-This proposed walkthrough doubles as a test scenario. Use fictional people and locations. Display a demo notice throughout the flow.
+Use fictional information in this local demo. No emergency assistance is dispatched.
 
-## One report across three roles
+## Immediate response
 
-1. A citizen enters “Four people trapped by floodwater”, selects flood and confirms a location. The UI displays a report ID only after the server commits it.
-2. The incident appears in the operations queue as `reported` immediately. Analysis may be pending, unavailable or ready. An operator can review it in every case.
-3. The operator records a priority and reason. Any AI suggestion remains visible separately. The incident becomes `reviewed`.
-4. Operations assigns an available volunteer. The volunteer sees a pending offer. Operations may reserve four water kits separately. If stock is insufficient, show the shortage and preserve the assignment.
-5. The volunteer accepts and starts work. The citizen sees `in_progress` with a timestamp. Internal notes and volunteer contact details stay private.
-6. The volunteer completes the task. Operations accounts for the kits and reviews the outcome before marking the incident `resolved`. The citizen sees the closure time and public summary.
-
-## Transition rules
-
-| Object | From | Action | Result |
-| --- | --- | --- | --- |
-| Incident | reported | Operations records priority | reviewed |
-| Incident | reviewed | Operations assigns volunteer | assigned |
-| Incident | assigned | Volunteer declines | reviewed |
-| Incident | assigned | Accepted volunteer starts | in_progress |
-| Incident | in_progress | Operations verifies completed task and settled stock | resolved |
-| Assignment | offered | Assigned volunteer accepts or declines | accepted or declined |
-| Assignment | accepted | Volunteer starts | in_progress |
-| Assignment | in_progress | Volunteer finishes | completed |
-| Allocation | reserved | Operations accounts for stock | released or consumed |
-
-For the initial demo, allow one active volunteer per incident. A decline frees the volunteer and returns the report to the queue. Keep reservations visible until operations settles them. Acceptance alone leaves the incident assigned. Completion alone leaves it in progress. Resolved incidents are read-only.
+1. A citizen submits a report. Every approved volunteer receives an in-app notification and the open board refreshes. No admin action is required. Existing reports from before migration 0011 stay outside this feed.
+2. Volunteers see the description and approximate area. Newest first is the default. Priority and approximate distance are optional sorts. Location access is optional. A new report can have no priority yet.
+3. Choose I can help and confirm. Multiple volunteers may join the same request, including while others are working. One active task per volunteer is allowed. Going on duty is only required to receive direct offers.
+4. Joined volunteers see the exact location. They can post updates before or after completing their part until the citizen closes the report. Updates appear in the citizen timeline and on the volunteer board. Omit private information.
+5. Only the reporting citizen chooses Help received and confirms closure. Outstanding assignments close without being counted as completed. Administrators can still settle stock reservations.
 
 ## Exceptions to test
 
-- Retry a submission after a lost response with the same request key. Show one incident.
-- Have two operators assign the same volunteer. One succeeds and the other sees a conflict with refreshed availability.
-- Deny location permission. Allow typed coordinates with a location description.
-- Disconnect the citizen before closure. Reconnect and reload the authorized timeline.
-- Attempt to read a different citizen's report. Return no report details.
-- Stop the model. Verify that operations can review and resolve the report manually.
+- Retry a lost submission response with the same key and verify a single report.
+- Join concurrently with two volunteers. Prevent duplicate participation by one person.
+- Verify the request remains open after one volunteer finishes.
+- Close the report while another volunteer is offline and verify their assignment closes on reconnect.
+- Deny location permission and verify manual reporting and browsing remain available.
 
 ## Other journeys
 
 Operations updates shelter occupancy and availability. Citizens see open sites with remaining capacity and the time of the last update. Display a full site as full. Availability does not guarantee admission.
 
-Operations filters analytics by reporting date. Counts use distinct incidents. Resolution duration runs from report creation to operator closure. Exclude open reports from duration calculations and show an empty state when none qualify.
+Operations filters analytics by reporting date. Counts use distinct incidents. Resolution duration runs from report creation to citizen closure. Exclude open reports from duration calculations and show an empty state when none qualify.
 
-## Module 04 boundary
+## Reporting and optional coordination
 
-The working flow ends at reported. The form retains a submission key for unchanged retries while mounted. A reload clears the draft. Check saved history before starting another report. Fictional examples are separate from persisted reports.
-
-## Modules 05 and 06
-
-The demo now implements all incident and assignment transitions above with manual refresh. Changing availability affects future offers only. The citizen timeline shows public messages, including volunteer completion pending operator closure. Inventory settlement will be added with Module 08. AI suggestions and live events remain planned.
+An unchanged form retry retains its submission key while mounted. Reloading clears the draft. Admin review and direct offers can still be used before a volunteer joins. They are optional.
 
 ## Module 07
 
@@ -56,7 +34,7 @@ New locations appear after Refresh shelters when open. Full locations remain vis
 
 ## Module 08
 
-Operations may reserve after review, including during assignment and work. A shortage leaves the volunteer assignment unchanged. Release makes units available again. Consumption reduces both on-hand and reserved counts. Both actions settle a whole allocation. Operations must settle all outstanding reservations before closing a completed task. Refresh manually to see updates from other operators.
+Operations may reserve after review, including during assignment and work. A shortage leaves the volunteer assignment unchanged. Release makes units available again. Consumption reduces both on-hand and reserved counts. Both actions settle a whole allocation. Citizen closure does not change inventory. Operations must still account for reserved supplies. Refresh manually to see updates from other operators.
 
 ## Module 09
 
@@ -64,8 +42,21 @@ An operator can review immediately or wait for the advisory panel to update. Mod
 
 ## Module 10
 
-The analytics panel selects reports by creation date and shows their current status and operator rating. The browser converts the inclusive last local calendar date to the next midnight for the exclusive API bound. A report resolved after the reporting range still contributes to that cohort. The median uses elapsed time from report creation to operator closure, excluding open reports and missing or negative intervals. AI suggestions do not count as operator ratings.
+The analytics panel selects reports by creation date and shows their current status and operator rating. The browser converts the inclusive last local calendar date to the next midnight for the exclusive API bound. A report resolved after the reporting range still contributes to that cohort. The median uses elapsed time from report creation to citizen closure, excluding open reports and missing or negative intervals. AI suggestions do not count as operator ratings.
 
 ## Module 11
 
 Connected dashboards refresh automatically. A report alerts operations. Offers alert the selected volunteer. Status changes alert the owner and other active operators. The actor receives no self-notification. Manual refresh is available during outages. Reconnection restores the current queue, report history, tasks and inbox from the API.
+
+## Local integration check
+
+Use a dedicated migrated local demo database with the API and frontend running on localhost ports 8000 and 3000. Install Edge and Node. Run from the repository root in PowerShell with the backend virtual environment configured.
+
+~~~powershell
+npm.cmd install --prefix tests/integration --no-save --package-lock=false playwright-core@1.66.1
+Set-Location backend
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python ../tests/integration/run.py
+~~~
+
+The runner creates four temporary users and removes their records in a finally block. It checks keyboard sign-in, a lost save response and retry, two volunteers joining directly, shared updates, citizen closure and reconnect, timeline privacy and denied citizen access to operations. Run locally only. The browser check is separate from CI.

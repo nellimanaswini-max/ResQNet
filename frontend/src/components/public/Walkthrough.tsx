@@ -6,9 +6,9 @@ import ResponseMap from "./ResponseMap";
 
 const stages=[
   ["Flooding reported","A citizen marks Lake Road on the map and reports that rising water has trapped three people."],
-  ["Priority reviewed","An operator checks the report, considers the AI suggestion and decides how urgently to respond."],
-  ["Volunteer assigned","A volunteer accepts the task. Operations reserves supplies and the citizen sees the status change."],
-  ["Report resolved","The volunteer completes the task. Operations confirms the outcome and shares a summary with the citizen."],
+  ["Volunteers notified","Approved volunteers immediately see the report and its approximate area. They can join without waiting for an admin."],
+  ["Two volunteers join","One volunteer shares an update about supplies. The other can see what still needs doing."],
+  ["Citizen confirms help","The citizen confirms that everyone has help. The request closes for all volunteers."],
 ];
 
 export default function Walkthrough(){

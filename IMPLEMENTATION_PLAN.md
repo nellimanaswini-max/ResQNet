@@ -1,6 +1,6 @@
 # ResQNet implementation plan
 
-**Current state** — Public landing page verified locally. Next milestone is integration testing.
+**Current state** — Local integration checks passed. Next milestone is deployment preparation.
 
 Work in order. Before starting a module, confirm its acceptance criteria. Record the commit, checks run and outstanding limitations when marking it complete. Use the [workflow](docs/workflow.md) as the integration test.
 
@@ -18,8 +18,8 @@ Work in order. Before starting a module, confirm its acceptance criteria. Record
 | 10 | Analytics | Filter counts and resolution times by date. Reconcile with known fixture totals | Complete |
 | 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Complete |
 | 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Complete |
-| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Next |
-| 14 | Deployment | Verify staging configuration, migrations, backups, restore, rollback and smoke tests | Planned |
+| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Complete |
+| 14 | Deployment | Verify staging configuration, migrations, backups, restore, rollback and smoke tests | Next |
 
 ## Decisions before implementation
 
@@ -73,3 +73,7 @@ Revision 0008 applied and checked. Fifteen backend tests passed, including WebSo
 ## Module 12 verification
 
 Frontend lint, type checking and production build passed. Edge verified the fictional walkthrough, mobile menu dismissal, role links and signed-in redirects for all three roles. No horizontal overflow at 320, 390, 768, 1024 or 1440 pixels.
+
+## Module 13 verification
+
+Tested application revision 24b5aeb locally. All 15 backend tests passed with one Starlette TestClient deprecation warning. The [Edge journey](docs/workflow.md#local-integration-check) passed twice. Keyboard coverage is limited to sign-in controls. Staging remains unverified.

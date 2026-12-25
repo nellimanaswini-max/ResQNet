@@ -13,6 +13,7 @@ class Versioned(Command):
 
 
 class Review(Versioned):
+    volunteer_brief: str | None = Field(default=None, min_length=1, max_length=250, pattern=r"^[^\x00]+$")
     displayed_priority: Literal["low", "medium", "high", "critical"] | None = None
     priority: Literal["low", "medium", "high", "critical"]
     review_reason: str = Field(min_length=1, max_length=500, pattern=r"^[^\x00]+$")
@@ -22,5 +23,6 @@ class Offer(Versioned):
     volunteer_id: UUID
 
 
-class Resolution(Versioned):
+class Resolution(Command):
+    version: int | None = None
     public_summary: str = Field(min_length=1, max_length=500, pattern=r"^[^\x00]+$")

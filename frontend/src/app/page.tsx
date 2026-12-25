@@ -5,13 +5,13 @@ import Walkthrough from "@/components/public/Walkthrough";
 
 export const metadata={
   title:"ResQNet | Disaster response demo",
-  description:"Explore how citizens, volunteers and operations teams coordinate a fictional emergency response."
+  description:"Explore how citizens, volunteers and the admin coordinate a fictional emergency response."
 };
 
 const roles=[
   {title:"Citizens",icon:MapPinned,copy:"Report an incident, follow its progress and check which shelters have space.",link:"Create a citizen account",url:"/signup"},
-  {title:"Volunteers",icon:Users,copy:"Go on duty, respond to offers and keep the team informed as you complete a task.",link:"Volunteer sign in",url:"/login?role=volunteer"},
-  {title:"Operations Center",icon:RadioTower,copy:"Review incoming reports, set priorities, assign volunteers and reserve supplies.",link:"Operations sign in",url:"/login?role=operations"},
+  {title:"Volunteers",icon:Users,copy:"See new requests, join other volunteers nearby and share updates with the citizen.",link:"Volunteer sign in",url:"/volunteer/login"},
+  {title:"Admin",icon:RadioTower,copy:"Review incoming reports, set priorities, assign volunteers and reserve supplies.",link:"Admin sign in",url:"/admin/login"},
 ];
 const features=[
   {title:"Shelter availability",icon:House,copy:"See how many places are left and when staff last updated the count."},
@@ -30,7 +30,7 @@ export default function Home(){
           <div>
             <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.18em] text-[#a1eed5]"><span className="h-px w-9 bg-current"/>Disaster response demo</p>
             <h1 className="mt-6 text-[clamp(2.5rem,5vw,4.75rem)] font-semibold leading-[1.06] tracking-[-.045em]">From first report<br/>to <span className="text-[#9ceace]">resolution.</span></h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-teal-50/90">See how citizens, volunteers and operations teams share updates, coordinate supplies and track a response together.</p>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-teal-50/90">See how citizens, volunteers and the admin share updates, coordinate supplies and track a response together.</p>
             <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-7">
               <Link href="/signup" className="inline-flex items-center gap-3 rounded-full bg-[#a1eed5] px-6 py-3.5 font-semibold text-[#093e3b] hover:bg-white">Try the citizen demo<ArrowRight size={18}/></Link>
               <Link href="#roles" className="inline-flex items-center gap-2 py-3 font-semibold hover:underline">Explore roles<ArrowUpRight size={18}/></Link>
@@ -42,12 +42,13 @@ export default function Home(){
       </section>
       <section id="roles" className="mx-auto max-w-7xl scroll-mt-6 px-5 py-14 sm:px-9 sm:py-20">
         <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Choose your role</h2>
-        <p className="mt-3 text-slate-600">Citizens can register here. Volunteers and operators need an account from an administrator.</p>
+        <p className="mt-3 text-slate-600">Citizens can register here. Volunteers can apply for admin approval.</p>
         <div className="mt-9 grid gap-8 md:grid-cols-3">
           {roles.map(({title,icon:Icon,copy,link,url})=><article key={title} className="flex flex-col items-start border-t border-teal-900/20 pt-6">
             <Icon aria-hidden size={32} className="text-primary" strokeWidth={1.7}/>
             <h3 className="mt-5 text-2xl font-semibold tracking-tight">{title}</h3>
             <p className="mb-5 mt-2 max-w-sm leading-relaxed text-slate-600">{copy}</p>
+            {title==="Volunteers" && <Link href="/volunteer/signup" className="py-2 font-semibold text-primary underline">Apply as a volunteer</Link>}
             <Link href={url} className="mt-auto inline-flex items-center gap-2 py-2 font-semibold text-primary hover:underline">{link}<ArrowRight size={17}/></Link>
           </article>)}
         </div>

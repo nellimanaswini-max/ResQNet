@@ -55,6 +55,7 @@ async def flow(emails):
             assert (await volunteer.post(path+"/analysis")).status_code == 403
             assert (await ops.get(path+"/analysis")).status_code == 200
             assert (await citizen.patch(path+"/review", json=review)).status_code == 403
+            assert path.split("/")[-1] in (await volunteer.get("assignments")).text
             assert (await ops.patch(path+"/review", json=review)).status_code == 200
             assert (await ops.patch(path+"/review", json=review)).status_code == 409
             assert "private note" not in (await citizen.get(path)).text
@@ -73,7 +74,7 @@ async def flow(emails):
         retry = await ops.post(path+"/assignments", json=offer, headers=headers[idx])
         assert retry.json() == responses[idx].json()
         close = dict(version=3, public_summary="Done")
-        assert (await ops.patch(path+"/resolve", json=close)).status_code == 409
+        assert (await ops.patch(path+"/resolve", json=close)).status_code == 403
         task = "assignments/" + retry.json()["data"]["id"]
         assert (await other.patch(task, json={"status":"accepted"})).status_code == 404
         assert (await volunteer.patch(task, json={"status":"completed"})).status_code == 409
@@ -87,11 +88,35 @@ async def flow(emails):
             assert result.status_code == 200
             version = result.json()["data"]["incident"]["version"]
             if state == "in_progress":
-                assert (await ops.patch(path+"/resolve", json=dict(close, version=version))).status_code == 409
+                assert (await ops.patch(path+"/resolve", json=dict(close, version=version))).status_code == 403
         assert "location_label" not in (await volunteer.get("assignments")).text
-        assert (await ops.patch(path+"/resolve", json=dict(close, version=version))).status_code == 200
+        assert (await citizen.patch(path+"/resolve", json=dict(close, version=version))).status_code == 200
         final = (await citizen.get(path)).json()["data"]
         assert final["status"] == "resolved" and final["events"][-1]["public_message"] == "Done"
+        report.update(latitude=17.123456, longitude=78.234567)
+        response = await citizen.post("incidents", json=report, headers={"Idempotency-Key": str(uuid4())})
+        uid = response.json()["data"]["id"]
+        board = (await volunteer.get("assignments")).json()["data"]["opportunities"]
+        item = next(i for i in board if i["id"] == uid)
+        assert item["latitude"] == 17.12 and item["longitude"] == 78.23
+        assert not {"review_reason", "location_label", "citizen_id"}.intersection(item)
+        url = f"opportunities/{uid}/claim"
+        assert (await citizen.post(url, json={"version":1})).status_code == 403
+        results = await asyncio.gather(*(c.post(url, json={"version":1}) for c in [volunteer, other]))
+        assert all(r.status_code == 200 for r in results)
+        assert (await volunteer.post(url, json={"version":1})).status_code == 409
+        task = "assignments/" + results[0].json()["data"]["id"]
+        comment = {"message":"Delivered supplies"}
+        assert (await other.post(task+"/comments", json=comment)).status_code == 404
+        assert (await volunteer.post(task+"/comments", json=comment)).status_code == 200
+        assert "Delivered supplies" in (await other.get("assignments")).text
+        assert "Delivered supplies" in (await citizen.get("incidents/"+uid)).text
+        for state in ["in_progress","completed"]:
+            assert (await volunteer.patch(task, json={"status":state})).status_code == 200
+        assert (await citizen.get("incidents/"+uid)).json()["data"]["status"] != "resolved"
+        assert (await citizen.patch(f"incidents/{uid}/resolve",json=close)).status_code == 200
+        assert (await volunteer.post(task+"/comments", json=comment)).status_code == 409
+        assert (await other.get("assignments")).json()["data"]["items"][0]["status"] == "closed"
     finally:
         for client in clients:
             await client.aclose()

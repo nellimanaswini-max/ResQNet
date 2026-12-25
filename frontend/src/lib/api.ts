@@ -8,7 +8,7 @@ export const api = axios.create({
 });
 
 export type Role = "citizen" | "operations" | "volunteer";
-type User = {display_name:string; email:string; role:Role};
+type User = {owner:boolean; display_name:string; email:string; role:Role};
 type Session = {access_token:string; user:User; expires_in:number};
 type Envelope<T> = {data:T};
 let session: Session | undefined;

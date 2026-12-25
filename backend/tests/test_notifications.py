@@ -86,7 +86,7 @@ async def flow(emails):
                         json=dict(priority="medium", review_reason="private", version=1))
         notes = await citizen.get("notifications")
         assert notes.json()["data"]["unread_count"] == 1 and "private" not in notes.text
-        assert (await volunteer.get("notifications")).json()["data"]["items"] == []
+        assert (await volunteer.get("notifications")).json()["data"]["unread_count"] == 1
         await citizen.patch("notifications",json={"read":True})
         assert (await citizen.get("notifications")).json()["data"]["unread_count"] == 0
     finally:

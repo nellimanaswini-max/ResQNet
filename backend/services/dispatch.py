@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from core.database import engine
 from models.assignment import assignments as tasks
 from models.identity import users
-from models.resource import allocations
+from services.live import signal
 from services.analysis import record_decision
 from models.incident import incidents
 from services.notifications import record_event
@@ -40,7 +40,7 @@ async def review(actor, incident_id, data):
         require(row["status"] == "reported" and row["version"] == data.version)
         await record_decision(db, incident_id, data.priority, data.displayed_priority)
         return await record(db, actor, incident_id, "reviewed", "Operations reviewed your report.",
-                            priority=data.priority, reviewed_by=actor, review_reason=data.review_reason)
+                            volunteer_brief=data.volunteer_brief, priority=data.priority, reviewed_by=actor, review_reason=data.review_reason)
 
 
 async def roster(db):
@@ -57,7 +57,7 @@ async def queue():
     query = select(
         incidents.c.id, incidents.c.created_at, incidents.c.version, incidents.c.priority,
         incidents.c.status, incidents.c.category, incidents.c.description, incidents.c.location_label,
-        incidents.c.latitude, incidents.c.longitude, incidents.c.review_reason,
+        incidents.c.latitude, incidents.c.longitude, incidents.c.volunteer_brief, incidents.c.review_reason,
         incidents.c.public_summary, tasks.c.status.label("task_status"),
         users.c.display_name.label("volunteer")
     ).select_from(incidents.outerjoin(tasks, tasks.c.id == latest).outerjoin(
@@ -66,7 +66,7 @@ async def queue():
         return {"items": (await db.execute(query)).mappings().all(), "volunteers": await roster(db)}
 
 
-async def offer(actor, incident_id, data, key):
+async def offer(actor, incident_id, data, key, *, claim=False):
     try:
         async with engine.begin() as db:
             row = await locked(db, incident_id)
@@ -77,14 +77,25 @@ async def offer(actor, incident_id, data, key):
                         previous["request_version"] == data.version and
                         previous["volunteer_id"] == data.volunteer_id, "Submission key already used.")
                 return {"id": previous["id"], "status": previous["status"]}
-            require(row["status"] == "reviewed" and row["version"] == data.version)
+            if claim:
+                require(row["community"] and row["status"] != "resolved" and actor == data.volunteer_id, "Request already closed.")
+                joined = await db.scalar(select(tasks.c.id).where(
+                    tasks.c.incident_id == incident_id, tasks.c.volunteer_id == actor,
+                    tasks.c.status != "declined"))
+                require(not joined, "You already joined this request.")
+            else:
+                require(row["status"] == "reviewed" and row["version"] == data.version)
             person = await db.scalar(select(users.c.id).where(
                 users.c.id == data.volunteer_id, users.c.role == "volunteer",
-                users.c.available, users.c.active, users.c.deleted_at.is_(None)).with_for_update())
+                (users.c.available if not claim else True), users.c.active, users.c.deleted_at.is_(None)).with_for_update())
             require(person, "Volunteer unavailable.")
             task_id = await db.scalar(tasks.insert().values(
                 incident_id=incident_id, assigned_by=actor, volunteer_id=person,
-                request_key=key, request_version=data.version).returning(tasks.c.id))
+                status="accepted" if claim else "offered", request_key=key, request_version=row["version"]).returning(tasks.c.id))
+            if claim:
+                state = "in_progress" if row["status"] == "in_progress" else "assigned"
+                await record(db, actor, incident_id, state, "A volunteer joined the response.", volunteer=person)
+                return {"id": task_id, "status": "accepted"}
             await record(db, actor, incident_id, "assigned", "A volunteer has been offered the task.", volunteer=person)
             return {"id": task_id, "status": "offered"}
     except IntegrityError:
@@ -94,12 +105,11 @@ async def offer(actor, incident_id, data, key):
 async def resolve(actor, incident_id, data):
     async with engine.begin() as db:
         row = await locked(db, incident_id)
-        require(row["status"] == "in_progress" and row["version"] == data.version)
-        done = await db.scalar(select(tasks.c.id).where(
-            tasks.c.incident_id == incident_id, tasks.c.status == "completed"))
-        require(done, "Volunteer completion is required.")
-        pending = await db.scalar(select(allocations.c.id).where(
-            allocations.c.incident_id == incident_id, allocations.c.status == "reserved"))
-        require(not pending, "Release or consume outstanding reservations before closing.")
+        if row["citizen_id"] != actor:
+            raise HTTPException(404, "Report not found.")
+        require(row["status"] != "resolved", "Already closed.")
+        await db.execute(tasks.update().where(tasks.c.incident_id == incident_id,
+                                               tasks.c.status.in_(ACTIVE)).values(status="closed"))
+        await signal(db, "operations", "roster.updated")
         return await record(db, actor, incident_id, "resolved", data.public_summary,
                             public_summary=data.public_summary, resolved_at=func.now())

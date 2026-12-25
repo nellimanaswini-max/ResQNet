@@ -1,4 +1,4 @@
-from sqlalchemy import (Boolean, CheckConstraint, Column, DateTime, ForeignKey,
+from sqlalchemy import (Boolean, UniqueConstraint, CheckConstraint, Column, DateTime, ForeignKey,
                         String, Table, Uuid, func)
 from uuid import uuid4
 
@@ -19,6 +19,12 @@ users = Table(
     Column("display_name", String(80), nullable=False),
     Column("password_hash", String(128), nullable=False),
     Column("role", String(16), nullable=False),
+    Column("owner", Boolean),
+    UniqueConstraint("owner", name="one_owner"),
+    CheckConstraint("owner IS NULL OR (owner AND role='operations')", name="owner_role"),
+    Column("application", String(10)),
+    CheckConstraint("application IS NULL OR (role='volunteer' AND NOT active AND application IN ('pending','rejected'))",
+                    name="review_state"),
     Column("available", Boolean, nullable=False, server_default="false"),
     Column("active", Boolean, nullable=False, server_default="true"),
     Column("deleted_at", DateTime(timezone=True)),

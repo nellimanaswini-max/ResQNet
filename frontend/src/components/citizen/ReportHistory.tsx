@@ -1,8 +1,32 @@
 import { ChevronDown, CircleCheck, MapPin, Search } from "lucide-react";
+import { authorized } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { type Report, status, steps } from "./reports";
 
-export default function ReportHistory({reports,demo}:{reports:Report[]; demo:boolean}) {
+function CloseReport({id,refresh}:{id:string;refresh:()=>void}){
+  const [confirm,setConfirm]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  return <div className="mx-6 mb-6 space-y-3">
+    {confirm ? <>
+      <p>Has everyone received the help they need? This closes the request for all volunteers.</p>
+      <div className="flex flex-wrap gap-4">
+        <Button disabled={busy} onClick={async()=>{
+          setBusy(true);setError("");
+          try{
+            await authorized({method:"PATCH",url:"/incidents/"+id+"/resolve",data:{public_summary:"Citizen confirmed that help is complete."}});
+            refresh();
+          }catch{setError("Closure not confirmed. Refresh reports before retrying.");setBusy(false);}
+        }}>Confirm closure</Button>
+        <button disabled={busy} onClick={()=>setConfirm(false)}>Keep open</button>
+      </div>
+    </>:<Button onClick={()=>setConfirm(true)}>Help received</Button>}
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
+export default function ReportHistory({reports,demo,refresh}:{reports:Report[]; demo:boolean;refresh:()=>void}) {
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState("All");
   const matches = reports.filter(item =>
@@ -42,6 +66,7 @@ export default function ReportHistory({reports,demo}:{reports:Report[]; demo:boo
           {item.messages && <p className="w-full break-words text-slate-600">{item.messages[i]}</p>}
         </li>)}
       </ol>
+    {!demo && status(item)!=="Resolved" && <CloseReport id={item.id} refresh={refresh}/>}
     </details>)}
   </>;
 }

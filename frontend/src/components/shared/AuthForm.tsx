@@ -21,7 +21,9 @@ function schema(signup:boolean) {
   });
 }
 
-export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Volunteer"|"Operations"}) {
+export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Volunteer"|"Admin"}) {
+  const volunteer = staff==="Volunteer";
+  const [submitted,setSubmitted]=useState(false);
   const router = useRouter();
   const [visible, show] = useState(false);
   const [message, setMessage] = useState("");
@@ -32,6 +34,11 @@ export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Voluntee
     setMessage("");
     let created = false;
     try {
+      if (signup && volunteer) {
+        await api.post("/auth/volunteer",fields);
+        setSubmitted(true);
+        return;
+      }
       if (signup) {
         await api.post("/auth/register", fields);
         created = true;
@@ -50,14 +57,19 @@ export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Voluntee
       <div className="hidden max-w-md lg:block">
         <MapPin aria-hidden className="mb-6 text-teal-200" size={38}/>
         <h2 className="text-5xl font-semibold leading-tight tracking-tight">Coordinate a response, together.</h2>
-        <p className="mt-6 text-lg leading-relaxed text-teal-100">Citizens, volunteers and operations teams share one place to follow a report from submission to resolution.</p>
+        <p className="mt-6 text-lg leading-relaxed text-teal-100">Citizens, volunteers and the admin share one place to follow a report from submission to resolution.</p>
       </div>
       <p className="text-sm text-teal-100">Local demo · Use fictional information only. No emergency help will be dispatched.</p>
     </aside>
     <section className="flex items-center justify-center bg-white px-6 py-10">
       <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-bold tracking-tight">{signup ? "Create a citizen account" : staff ? staff+" sign in" : "Sign in to ResQNet"}</h1>
-        <p className="mb-8 mt-3 text-slate-600">{signup ? "Staff accounts are created by an administrator." : staff ? "Use the staff account provided by your administrator." : "Use your account to open your workspace."}</p>
+        {submitted ? <div role="status">
+          <h1 className="text-3xl font-bold">Application submitted</h1>
+          <p className="my-5">Your account is awaiting admin approval. Sign in to check the decision.</p>
+          <Link href="/volunteer/login" className="font-semibold text-primary underline">Volunteer sign in</Link>
+        </div> : <>
+        <h1 className="text-3xl font-bold tracking-tight">{signup ? volunteer ? "Apply as a volunteer" : "Create a citizen account" : staff ? staff+" sign in" : "Sign in to ResQNet"}</h1>
+        <p className="mb-8 mt-3 text-slate-600">{volunteer ? "Volunteer access requires admin approval." : signup ? "Report incidents and track updates." : staff ? "For the ResQNet owner only." : "Use your account to open your workspace."}</p>
         <form onSubmit={submit} noValidate className="space-y-5">
           {(["display_name","email","password"] as const).map(key => {
             if (key === "display_name" && !signup) return null;
@@ -75,9 +87,14 @@ export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Voluntee
             </div>;
           })}
           {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
-          <Button className="w-full" disabled={isSubmitting}>{isSubmitting ? "Please wait…" : signup ? "Create account" : "Sign in"}<ArrowRight size={18}/></Button>
+          <Button className="w-full" disabled={isSubmitting}>{isSubmitting ? "Please wait…" : signup && volunteer ? "Submit application" : signup ? "Create account" : "Sign in"}<ArrowRight size={18}/></Button>
         </form>
-        <p className="mt-6 text-center text-sm">{signup ? "Already registered? " : "New to ResQNet? "}<Link className="font-semibold text-primary underline" href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create a citizen account"}</Link></p>
+        {!staff && <p className="mt-6 text-center text-sm">{signup ? "Already registered? " : "New to ResQNet? "}<Link className="font-semibold text-primary underline" href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create a citizen account"}</Link></p>}
+        {staff!=="Admin" && <Link className="mt-5 block text-center text-sm font-semibold text-primary underline"
+          href={volunteer && signup ? "/volunteer/login" : "/volunteer/signup"}>
+          {volunteer && signup ? "Volunteer sign in" : "Apply as a volunteer"}
+        </Link>}
+        </>}
         <Link href="/status" className="mt-10 block text-center text-sm text-slate-500 underline">System status</Link>
       </div>
     </section>

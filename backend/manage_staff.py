@@ -12,17 +12,17 @@ from services.auth import register
 
 async def create():
     parser = argparse.ArgumentParser()
-    parser.add_argument("role", choices=["volunteer", "operations"])
-    args = parser.parse_args()
+    parser.add_argument("role", choices=["owner"])
+    parser.parse_args()
     try:
         data = Registration(display_name=input("Name: "), email=input("Email: "),
                             password=getpass("Password: "))
-        await register(data, args.role)
-        print("Staff account created.")
+        await register(data, "operations", owner=True)
+        print("Owner account created.")
     except ValidationError:
         raise SystemExit("Check name, email and password length.") from None
-    except HTTPException as error:
-        raise SystemExit(error.detail) from None
+    except HTTPException:
+        raise SystemExit("An owner already exists or the email is taken.") from None
     finally:
         await engine.dispose()
 

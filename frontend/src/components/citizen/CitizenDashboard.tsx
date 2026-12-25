@@ -82,7 +82,7 @@ export default function CitizenDashboard({name,exit,message}:Props) {
           <h2 className="text-lg font-semibold">{demo ? "Sample reports · Fictional data" : "My reports"}</h2>
           {!demo && <button className="text-sm font-semibold text-primary underline" disabled={state==="loading"} onClick={()=>{setState("loading");setAttempt(n=>n+1);}}>Refresh reports</button>}
         </div>
-        {!demo && state==="loading" ? <p role="status" className="p-6">Loading reports…</p> : !demo && state==="failed" ? <p className="p-6">Could not load reports. <button className="underline" onClick={()=>{setState("loading");setAttempt(n=>n+1);}}>Retry</button></p> : reports.length ? <ReportHistory key={demo?"demo":receipt} reports={reports} demo={demo}/> : <div className="px-5 py-12 text-center">
+        {!demo && state==="loading" ? <p role="status" className="p-6">Loading reports…</p> : !demo && state==="failed" ? <p className="p-6">Could not load reports. <button className="underline" onClick={()=>{setState("loading");setAttempt(n=>n+1);}}>Retry</button></p> : reports.length ? <ReportHistory key={demo?"demo":receipt} reports={reports} demo={demo} refresh={()=>setAttempt(n=>n+1)}/> : <div className="px-5 py-12 text-center">
           <Inbox className="mx-auto mb-4 text-primary" size={36}/>
           <h3 className="font-semibold">No reports yet</h3>
           <p className="mt-2 text-sm text-slate-600">Submit a demo report to see its status here.</p>

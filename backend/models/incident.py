@@ -1,4 +1,4 @@
-from sqlalchemy import (CheckConstraint, Column, DateTime, Float, ForeignKey, Integer,
+from sqlalchemy import (Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Integer,
                         String, Table, UniqueConstraint, Uuid)
 
 from core.database import Base
@@ -6,6 +6,7 @@ from models.identity import common
 
 incidents = Table(
     "incidents", Base.metadata, *common(),
+    Column("community", Boolean, nullable=False, server_default="true"),
     Column("citizen_id", ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True),
     Column("request_key", Uuid, nullable=False),
     Column("category", String(32), nullable=False),
@@ -14,6 +15,7 @@ incidents = Table(
     Column("latitude", Float, nullable=False),
     Column("longitude", Float, nullable=False),
     Column("status", String(24), nullable=False, server_default="reported", index=True),
+    Column("volunteer_brief", String(250)),
     Column("review_reason", String(500)),
     Column("reviewed_by", ForeignKey("users.id", ondelete="RESTRICT"), index=True),
     Column("resolved_at", DateTime(timezone=True)),

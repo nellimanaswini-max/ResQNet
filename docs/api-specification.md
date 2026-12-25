@@ -88,10 +88,10 @@ All coordinate pairs use `latitude` and `longitude`. Lists accept `page` startin
 Connect to `/api/v1/ws` on the API host. Use WSS outside local development. Send the access token in the first authentication frame. Allow no subscriptions before verification. Close expired sessions and reconnect after refreshing. Derive recipients on the server. On reconnect fetch unread notifications and refresh open records.
 
 ```json
-{"type":"incident.updated","incident_id":"d56e5806-51ea-42ed-8057-4af23723770a","version":2}
+{"type":"incident.updated"}
 ```
 
-Use `incident.updated`, `assignment.updated` and `notification.created` as refresh signals. Omit private notes, names and coordinates. Ignore stale versions.
+Use `incident.updated`, `assignment.updated` and `notification.created` as refresh signals. Omit private notes, names and coordinates. Reload authorized data after a signal.
 
 Return 200 for reads and updates, 201 for creation, 400 for malformed requests, 401 for missing or expired identity, 403 for forbidden actions, 404 for absent or inaccessible records, 409 for state, stock or retry conflicts, 422 for invalid fields and 500 for unexpected errors. On 409 reload the affected record before resubmitting.
 
@@ -126,3 +126,19 @@ GET /shelters returns data.items for signed-in users. Only operations may set in
 ## Module 08
 
 All six resource and allocation routes above require operations access. Lists return data.items. Stock counts are integers. PATCH /resources/{id} requires the current stock version. POST /incidents/{id}/allocations requires the current incident version and a UUID Idempotency-Key. A matching retry returns the same allocation ID. Conflicting keys, invalid state, insufficient availability, stale versions and repeated settlements return 409. Reservation and settlement increment the incident and stock versions. Reload both before further changes.
+
+## Module 09
+
+Only operations can GET /incidents/{id}/analysis. The response includes state, model, attempts, suggested_priority, rationale, decision and incident status. POST to the same URL queues an older or failed unreviewed report (202). Existing pending, ready or reviewed reports return 409. PATCH review optionally includes displayed_priority. A match with the stored suggestion lets the server compare the final selection and record matched or overridden. Missing or mismatched context records manual. Suggestions are advisory.
+
+## Module 10
+
+GET /analytics/summary requires operations access. Parameters are optional. Filter created_at by from (inclusive) and to (exclusive) ISO timestamps. Dates without an offset use UTC. Equal or reversed bounds return 422. The status and priority parameters may be combined. Priority unrated selects records with no operator rating.
+
+The response contains total, by_status, by_priority, timed_resolutions and median_resolution_minutes. All groups include zero counts. The median is null if no resolved report has a valid duration. No individual reports or personal details are returned.
+
+## Module 11
+
+Send {"access_token":"<access token>"} within eight seconds of opening the socket. The server checks the browser origin, authenticates the session and derives audiences. Code 4401 indicates a new access token is needed. The first sync triggers an inbox and dashboard refresh. Heartbeats recheck the session after 20 idle seconds. Further signals include notification.read, roster.updated, stock.updated, shelter.updated and offline. No report content or credentials are sent in update frames.
+
+GET /notifications returns items, unread_count and has_more. Use page, limit and unread=true to filter. PATCH /notifications/{id} with {"read":true} marks one item. PATCH /notifications with the same body marks all unread items for the signed-in account. A different recipient's ID returns 404.

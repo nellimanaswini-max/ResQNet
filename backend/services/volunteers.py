@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from core.database import engine
+from services.live import signal
 from models.assignment import assignments as tasks
 from models.identity import users
 from models.incident import incidents
@@ -18,6 +19,8 @@ TRANSITIONS = {
 async def availability(person, available):
     async with engine.begin() as db:
         await db.execute(users.update().where(users.c.id == person).values(available=available))
+        await signal(db, "operations", "roster.updated")
+        await signal(db, person, "assignment.updated")
         return {"available": available}
 
 
@@ -55,4 +58,5 @@ async def update(person, task_id, target):
         await db.execute(tasks.update().where(tasks.c.id == task_id).values(
             status=target, completed_at=func.now() if target == "completed" else None))
         incident = await record(db, person, incident_id, next_status, message)
+        await signal(db, person, "assignment.updated")
         return {"id": task_id, "status": target, "incident": incident}

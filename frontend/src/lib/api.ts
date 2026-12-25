@@ -40,6 +40,18 @@ export async function workspace(role:Role) {
   }
 }
 
+export async function socketToken(renew:boolean) {
+  const before=session;
+  if(!before)return undefined;
+  if(!renew)return before.access_token;
+  const next=await refresh();
+  if(next.user.email!==before.user.email || next.user.role!==before.user.role){
+    window.location.reload();
+    return undefined;
+  }
+  return next.access_token;
+}
+
 export async function signOut() {
   await pending?.catch(() => undefined);
   try { await api.post("/auth/logout"); }

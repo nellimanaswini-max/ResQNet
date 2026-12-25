@@ -21,7 +21,7 @@ function schema(signup:boolean) {
   });
 }
 
-export default function AuthForm({signup}:{signup:boolean}) {
+export default function AuthForm({signup,staff}:{signup:boolean;staff?:"Volunteer"|"Operations"}) {
   const router = useRouter();
   const [visible, show] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,8 +56,8 @@ export default function AuthForm({signup}:{signup:boolean}) {
     </aside>
     <section className="flex items-center justify-center bg-white px-6 py-10">
       <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-bold tracking-tight">{signup ? "Create a citizen account" : "Sign in to ResQNet"}</h1>
-        <p className="mb-8 mt-3 text-slate-600">{signup ? "Staff accounts are created by an administrator." : "Use your account to open your workspace."}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{signup ? "Create a citizen account" : staff ? staff+" sign in" : "Sign in to ResQNet"}</h1>
+        <p className="mb-8 mt-3 text-slate-600">{signup ? "Staff accounts are created by an administrator." : staff ? "Use the staff account provided by your administrator." : "Use your account to open your workspace."}</p>
         <form onSubmit={submit} noValidate className="space-y-5">
           {(["display_name","email","password"] as const).map(key => {
             if (key === "display_name" && !signup) return null;

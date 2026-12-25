@@ -1,6 +1,6 @@
-﻿# ResQNet implementation plan
+# ResQNet implementation plan
 
-**Current state** — Resource management verified locally. Next milestone is AI-assisted incident analysis.
+**Current state** — Public landing page verified locally. Next milestone is integration testing.
 
 Work in order. Before starting a module, confirm its acceptance criteria. Record the commit, checks run and outstanding limitations when marking it complete. Use the [workflow](docs/workflow.md) as the integration test.
 
@@ -14,11 +14,11 @@ Work in order. Before starting a module, confirm its acceptance criteria. Record
 | 06 | Volunteers | Update availability, accept or decline, start and complete own assignment. Verify citizen timeline | Complete |
 | 07 | Shelters | Operations updates capacity safely. Citizens see open shelters and last update | Complete |
 | 08 | Resources | Reserve, release and consume inventory. Concurrent requests cannot overbook | Complete |
-| 09 | AI | Review suggestions, record overrides and demonstrate manual fallback on model timeout | Next |
-| 10 | Analytics | Filter counts and resolution times by date. Reconcile with known fixture totals | Planned |
-| 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Planned |
-| 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Planned |
-| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Planned |
+| 09 | AI | Review suggestions, record overrides and demonstrate manual fallback on model timeout | Complete |
+| 10 | Analytics | Filter counts and resolution times by date. Reconcile with known fixture totals | Complete |
+| 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Complete |
+| 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Complete |
+| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Next |
 | 14 | Deployment | Verify staging configuration, migrations, backups, restore, rollback and smoke tests | Planned |
 
 ## Decisions before implementation
@@ -57,3 +57,19 @@ Revision 0005 applied and checked. Eight backend tests passed including concurre
 ## Module 08 verification
 
 Revision 0006 applied and checked. Nine backend tests passed, including concurrent reservation, insufficient stock, duplicate retry, settlement and closure. Frontend lint, type checking and production build passed. Edge verified the three-role flow with stock adjustment, release, consumption and closure. Existing TestClient warning remains.
+
+## Module 09 verification
+
+Revision 0007 applied and checked. Eleven tests passed including simulated timeout, late result, matching, override and role isolation. Existing TestClient warning remains. Lint, type check and build passed. Edge verified a live Gemma 3 suggestion, operator override, assignment and resolution with fictional data. These checks do not establish triage accuracy.
+
+## Module 10 verification
+
+All 12 backend tests passed, including role restrictions, report-date boundaries, known totals, odd and even medians, null priorities and empty results. Existing TestClient warning remains. Lint, type checking and production build passed. Edge verified date validation, chart filtering, reset, empty states and layout at 320, 390 and 1280 pixels. No migration required.
+
+## Module 11 verification
+
+Revision 0008 applied and checked. Fifteen backend tests passed, including WebSocket rejection, recipient filtering, idempotent read status and unread counts. Existing TestClient warning remains. Frontend lint, type checks and build passed. Edge verified automatic dashboard updates, a missed assignment after reconnect, single and bulk read status, persistence and resolution with three profiles.
+
+## Module 12 verification
+
+Frontend lint, type checking and production build passed. Edge verified the fictional walkthrough, mobile menu dismissal, role links and signed-in redirects for all three roles. No horizontal overflow at 320, 390, 768, 1024 or 1440 pixels.

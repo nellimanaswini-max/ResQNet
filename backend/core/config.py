@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     cookie_secure: bool = True
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = Field(default="gemma3:1b", min_length=1, max_length=120)
+    ollama_timeout_seconds: int = Field(default=45, ge=1, le=120)
 
 
 settings = Settings()

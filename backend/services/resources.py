@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from core.database import engine
+from services.live import signal
 from models.incident import incidents
 from models.resource import allocations as a, resources as r
 from services.dispatch import locked, require
@@ -36,6 +37,7 @@ async def create(data):
     try:
         async with engine.begin() as db:
             item_id = await db.scalar(r.insert().values(**data.model_dump()).returning(r.c.id))
+            await signal(db, "operations", "stock.updated")
             return await balance(db, item_id)
     except IntegrityError:
         raise HTTPException(409, "Item already exists at this depot. Edit its count instead.") from None
@@ -48,6 +50,7 @@ async def adjust(item_id, data):
         require(data.on_hand >= item["reserved"], "Stock cannot be lower than the reserved quantity.")
         await db.execute(r.update().where(r.c.id == item_id).values(
             on_hand=data.on_hand, version=r.c.version + 1))
+        await signal(db, "operations", "stock.updated")
         return await balance(db, item_id)
 
 
@@ -63,6 +66,7 @@ async def history(incident_id):
 
 
 async def bump(db, incident_id, item_id, consumed=0):
+    await signal(db, "operations", "stock.updated")
     await db.execute(r.update().where(r.c.id == item_id).values(
         version=r.c.version + 1, on_hand=r.c.on_hand - consumed))
     await db.execute(incidents.update().where(incidents.c.id == incident_id)

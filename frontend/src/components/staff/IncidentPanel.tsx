@@ -1,6 +1,7 @@
 import Allocations from "@/components/resources/Allocations";
 import type { InventoryDesk } from "@/components/resources/Inventory";
-import { useRef } from "react";
+import AnalysisPanel from "./AnalysisPanel";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type Actions, type Incident, label } from "./useDesk";
 
@@ -8,6 +9,7 @@ const input="mt-2 block w-full rounded-lg border border-slate-300 bg-white p-3 f
 export const priorities=["critical","high","medium","low"];
 
 export default function IncidentPanel({item,desk,inventory}:{item:Incident;desk:Actions;inventory:InventoryDesk}) {
+  const [displayed,setDisplayed]=useState<string|null>(null);
   const key=useRef({person:"",id:""});
   const url="/incidents/"+item.id;
   const people=desk.data?.volunteers ?? [];
@@ -18,6 +20,7 @@ export default function IncidentPanel({item,desk,inventory}:{item:Incident;desk:
     <p className="break-all text-xs text-slate-600">{item.id} · {new Date(item.created_at).toLocaleString()}</p>
     <p className="whitespace-pre-wrap">{item.description}</p>
     <p className="rounded-lg bg-slate-50 p-4">{item.location_label}<br/><span className="text-sm text-slate-600">{item.latitude}, {item.longitude}</span></p>
+    <AnalysisPanel url={url+"/analysis"} pending={item.status==="reported"} display={setDisplayed}/>
     {item.review_reason && <p>Internal review · {item.review_reason}</p>}
     {item.task_status && <p>Volunteer · {item.volunteer} · {label(item.task_status)}</p>}
     {item.public_summary && <p>Resolution · {item.public_summary}</p>}
@@ -25,7 +28,7 @@ export default function IncidentPanel({item,desk,inventory}:{item:Incident;desk:
       {item.status==="reported" && <form className="space-y-4" onSubmit={e=>{
         e.preventDefault();
         const data=Object.fromEntries(new FormData(e.currentTarget));
-        void desk.change({url:url+"/review",data:{...data,version}});
+        void desk.change({url:url+"/review",data:{...data,version,displayed_priority:displayed}});
       }}>
         <label className="block">Priority<select className={input} required name="priority">
           <option value="">Choose priority</option>{priorities.map(p=><option key={p} value={p}>{label(p)}</option>)}

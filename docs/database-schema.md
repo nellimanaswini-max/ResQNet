@@ -51,3 +51,11 @@ Shelters have positive capacity, integer occupancy between zero and capacity, bo
 ## Revision 0006
 
 Resources are unique by name, unit and depot. Allocations reference the incident, resource and operator. Each stores the original incident version and a request key unique per operator. Reservation locks the incident then the resource before computing remaining stock. Settlement locks the incident, allocation and resource and changes the balance in one transaction.
+
+## Revision 0007
+
+One analyses row per new incident, deleted with the incident. States are queued, running, ready, failed or skipped. An older report without a row reads as unavailable. The nullable decision records matched, overridden or manual. The human priority, reviewer and reason remain on incidents.
+
+## Revision 0008
+
+Notifications reference users and incident events with cascading deletion. The unique recipient and event pair prevents duplicate alerts. The inbox index groups by recipient, read timestamp and creation time. Only events recorded after this migration generate notifications.

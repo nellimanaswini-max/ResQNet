@@ -1,3 +1,4 @@
+import Analytics from "@/components/analytics/Analytics";
 import Shelters from "@/components/shelters/Shelters";
 import Inventory, { useInventory } from "@/components/resources/Inventory";
 import dynamic from "next/dynamic";
@@ -24,6 +25,7 @@ export default function Operations(){
   return <>
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-semibold">Operations Center</h1>
+      <a href="#analytics" className="font-semibold text-primary underline">Analytics</a>
       <a href="#inventory" className="font-semibold text-primary underline">Inventory</a>
       <a href="#shelters" className="font-semibold text-primary underline">Shelters</a>
       <Button disabled={desk.busy} onClick={()=>{void desk.refresh();void inventory.refresh();}}>Refresh queue</Button>
@@ -55,6 +57,7 @@ export default function Operations(){
         <IncidentPanel key={item.id+item.version} item={item} desk={desk} inventory={inventory}/>
       </div> : <p className="rounded-xl bg-white p-6">No matching incidents.</p>}
     </> : !desk.error && <p>Loading queue…</p>}
+    <Analytics/>
     <Inventory desk={inventory}/>
     <Shelters manage/>
   </>;

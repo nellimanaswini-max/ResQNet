@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { matchesUpdate, useLiveUpdates } from "@/lib/live";
 import axios, { type AxiosRequestConfig } from "axios";
 import { authorized } from "@/lib/api";
 
@@ -16,6 +17,9 @@ export function useDesk<T>(url:string) {
       if(serial.current===n) setError("Could not load updates. Refresh to retry.");
     }
   },[url]);
+  useLiveUpdates(useCallback((kind:string)=>{
+    if(matchesUpdate(url,kind)) void refresh();
+  },[url,refresh]));
   useEffect(()=>{
     void refresh();
     const counter=serial; return ()=>{counter.current++;};
@@ -45,4 +49,3 @@ export type Incident = {
 };
 export type Queue = {items:Incident[];volunteers:{id:string;display_name:string}[]};
 export type Actions = ReturnType<typeof useDesk<Queue>>;
-

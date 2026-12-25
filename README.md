@@ -1,8 +1,8 @@
-﻿# ResQNet
+# ResQNet
 
 ResQNet connects citizens reporting emergencies, volunteers working on assignments and operations teams coordinating the response. The first target is a Smart India Hackathon demonstration using fictional incidents.
 
-**Modules 01 through 08 implemented.** The local status page checks API and database readiness. No emergency reporting or dispatch is available.
+**Modules 01 through 12 implemented.** Guests can explore a fictional flood response at `/`. Signed-in users return to their dashboard. The local status page checks API and database readiness. No emergency reporting or dispatch is available.
 
 ## Start here
 
@@ -79,7 +79,7 @@ Run the Alembic upgrade above on existing installations. On /citizen choose Repo
 
 ## Coordination demo
 
-Use separate browser profiles for each role. Provision staff as described above. Volunteers start off duty. Go on duty, submit a fictional citizen report, then refresh the operations queue. Select the report, record priority and an internal reason, and offer it to a volunteer. Refresh tasks, accept, start and complete. Refresh the queue, verify completion and enter a public summary to resolve. Refresh citizen reports and expand the timeline. Updates require manual refresh. All operators share one demo queue. No dispatch service is connected.
+Use separate browser profiles for each role. Provision staff as described above. Volunteers start off duty. Go on duty, submit a fictional citizen report, then refresh the operations queue. Select the report, record priority and an internal reason, and offer it to a volunteer. Refresh tasks, accept, start and complete. Refresh the queue, verify completion and enter a public summary to resolve. Refresh citizen reports and expand the timeline. These views now update automatically while connected. Manual refresh remains available. All operators share one demo queue. No dispatch service is connected.
 
 ## Shelter management
 
@@ -88,3 +88,19 @@ Run the documented Alembic upgrade for existing installations. Sign in as operat
 ## Resource management
 
 Use the Alembic upgrade above for an existing database. In Operations, open Inventory and add a stock item with a unit, depot and physical count. Edit stock to reconcile counts, including reserved supplies. On a reviewed or active incident, use Incident supplies to reserve a quantity. Release unused reservations or select Mark used and confirm to deduct the entire reservation. Split quantities into separate reservations when only part may be used. Refresh queue to see other operators' changes.
+
+## Local advisory analysis
+
+Apply migrations through 0007. Start Ollama locally (ollama serve if the desktop service is not running), then run ollama pull gemma3:1b once. FastAPI runs the worker during its lifespan. Backend settings OLLAMA_BASE_URL, OLLAMA_MODEL and OLLAMA_TIMEOUT_SECONDS default to http://127.0.0.1:11434, gemma3:1b and 45. Keep the endpoint local. The optional model is unnecessary for CI.
+
+Use fictional information only. Basic filtering of links, email addresses and long numbers does not anonymize free text. Submit a new citizen report and refresh the Operations queue. Open the report to see the suggestion. Older unreviewed reports have a Request analysis button. A failed attempt can be retried before review. Choose a priority and record a reason independently, even if the model is unavailable. No AI result triggers dispatch or sets the incident priority.
+
+## Incident analytics
+
+Sign in as operations and select Analytics. All reports are included initially. Pick the last 7 or 30 days, or apply a custom reporting range including both local calendar dates. Select a status or priority bar to narrow both charts. Select the same bar again to clear it. Reset filters restores all records. Refresh analytics retrieves current counts independently of the queue.
+
+## Live dashboard notifications
+
+Install the updated backend requirements and apply migrations through 0008 before starting FastAPI. The browser derives the WebSocket URL from NEXT_PUBLIC_API_BASE_URL. Use localhost consistently and allow the frontend origin in CORS_ORIGINS. Proxies must forward WebSocket upgrades. HTTPS uses WSS.
+
+Use separate browser profiles for each role. Submit a report and watch the Operations queue. Offer it to an on-duty volunteer and check the volunteer bell. The citizen receives status messages through resolution. Use Unread only, Mark read or Mark all read. After a disconnect the browser retries and reloads the current state. Notifications are in-app only. No emergency services are contacted.

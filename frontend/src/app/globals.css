@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { background: #f3f6f5; color: #142f30; font-family: "Segoe UI", sans-serif; }
+.banner {
+  background-color: #103c3a;
+  background-image: repeating-radial-gradient(ellipse at 95% 130%, transparent 0 19px, #a3ece51a 20px 21px);
+}

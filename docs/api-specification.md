@@ -1,0 +1,108 @@
+﻿# API contract proposal
+
+Development base `http://localhost:8000/api/v1`. All paths below are relative to this base. No endpoints are deployed. Use JSON, UUIDs, UTC ISO 8601 timestamps and the [project response envelope](../PROJECT_RULES.md). All routes require a Bearer access token unless explicitly marked public or refresh-cookie access.
+
+## Access and identity
+
+| Method and path | Caller | Input and result |
+| --- | --- | --- |
+| GET /health | Public | Service readiness only. Return 503 if unavailable |
+| POST /auth/register | Public | display_name, email, password → citizen profile. Reject role input |
+| POST /auth/login | Public | email, password → access_token, expires_in, user and HTTP-only refresh cookie |
+| POST /auth/refresh | Refresh cookie | Rotate session and issue fresh access token |
+| POST /auth/logout | Refresh cookie | Revoke session and clear cookie |
+| GET /users/me | Signed in | Own id, display_name, role and email |
+
+Staff accounts are provisioned separately. Check origin and CSRF protection on cookie-based writes. Never include password hashes or session digests in responses.
+
+## Reports and dispatch
+
+| Method and path | Caller | Input and result |
+| --- | --- | --- |
+| POST /incidents | Citizen | Example below → saved report |
+| GET /incidents | Citizen or operations | Own reports or authorized queue. Filter by status, priority and category |
+| GET /incidents/{id} | Owner, assigned volunteer or operations | Role-filtered details and chronological events |
+| GET /incidents/{id}/analysis | Operations | Job state, suggestion and rationale when ready |
+| PATCH /incidents/{id}/review | Operations | priority, review_reason, version → reviewed incident |
+| GET /volunteers | Operations | Filter by available. Exclude busy volunteers when requesting available staff |
+| PATCH /volunteers/me | Volunteer | available → own availability |
+| POST /incidents/{id}/assignments | Operations | volunteer_id, version → offered assignment |
+| GET /assignments | Volunteer or operations | Own tasks or authorized assignments |
+| PATCH /assignments/{id} | Assigned volunteer | status → updated task and incident status |
+| PATCH /incidents/{id}/resolve | Operations | public_summary, version → resolved report |
+
+Citizens receive public events only. Volunteers receive location and task details only while assigned. Recheck access on each request. Follow the [transition table](workflow.md) for allowed changes.
+
+### Example report
+
+Send `POST /incidents` with an `Idempotency-Key` header containing a client-generated UUID. Reuse that key on retries of the same submission. Also require it for assignment and allocation creation.
+
+```json
+{
+  "category": "flood",
+  "description": "Four people trapped by floodwater",
+  "latitude": 12.97,
+  "longitude": 77.59,
+  "location_label": "Demo block A, north entrance"
+}
+```
+
+Example 201 response
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "d56e5806-51ea-42ed-8057-4af23723770a",
+    "status": "reported",
+    "priority": null,
+    "version": 1,
+    "created_at": "2026-08-02T09:00:00Z"
+  },
+  "message": "Report recorded in the demo.",
+  "errors": null
+}
+```
+
+## Shelters, resources and reporting
+
+| Method and path | Caller | Input and result |
+| --- | --- | --- |
+| GET /shelters | Signed in | Open sites, remaining capacity and updated_at. Operations can include closed sites |
+| POST /shelters | Operations | name, address, coordinates, capacity, occupied, is_open → site |
+| PATCH /shelters/{id} | Operations | version and changed occupancy, capacity or open status → site |
+| GET /resources | Operations | Stock by depot with reserved and available quantities |
+| POST /resources | Operations | name, unit, depot, on_hand → stock item |
+| PATCH /resources/{id} | Operations | version, on_hand → stock item. Preserve reservations |
+| POST /incidents/{id}/allocations | Operations | resource_id, quantity, version of incident → reservation |
+| GET /incidents/{id}/allocations | Operations | Reservations and settlement history |
+| PATCH /allocations/{id} | Operations | status of released or consumed → allocation and updated balance |
+| GET /analytics/summary | Operations | from inclusive, to exclusive → counts by status and priority, median resolution minutes |
+| GET /notifications | Signed in | Own notifications, optional unread filter |
+| PATCH /notifications/{id} | Recipient | read=true → read_at |
+
+All coordinate pairs use `latitude` and `longitude`. Lists accept `page` starting at 1 and `limit` defaulting to 20, maximum 100. Return `data.items`, `page`, `limit` and `total` inside data. Sort newest first with ID as tie-breaker.
+
+## Events and errors
+
+Connect to `/api/v1/ws` on the API host. Use WSS outside local development. Send the access token in the first authentication frame. Allow no subscriptions before verification. Close expired sessions and reconnect after refreshing. Derive recipients on the server. On reconnect fetch unread notifications and refresh open records.
+
+```json
+{"type":"incident.updated","incident_id":"d56e5806-51ea-42ed-8057-4af23723770a","version":2}
+```
+
+Use `incident.updated`, `assignment.updated` and `notification.created` as refresh signals. Omit private notes, names and coordinates. Ignore stale versions.
+
+Return 200 for reads and updates, 201 for creation, 400 for malformed requests, 401 for missing or expired identity, 403 for forbidden actions, 404 for absent or inaccessible records, 409 for state, stock or retry conflicts, 422 for invalid fields and 500 for unexpected errors. On 409 reload the affected record before resubmitting.
+
+```json
+{"success":false,"data":null,"message":"Only 3 kits remain available.","errors":["quantity_exceeds_available"]}
+```
+
+## Implemented in module 01
+
+GET /api/v1/health is public. HTTP 200 returns data.database = ready. HTTP 503 returns null data and database_unavailable in errors. Module 02 implements all access and identity endpoints above. Other modules remain proposals.
+
+## Module 02
+
+GET /workspaces/{role} requires a Bearer token and returns the matching profile or 403. Refresh and logout require an allowed Origin, X-ResQNet header set to web and the HTTP-only refresh cookie. Access JWTs last 15 minutes. Refresh credentials rotate within a fixed seven-day session. Logout revokes that session.

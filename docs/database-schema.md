@@ -1,0 +1,37 @@
+﻿# PostgreSQL schema proposal
+
+Use UUID v4 primary keys named `id` and UTC `timestamptz` fields `created_at` and `updated_at` on every table. Fields ending in `_id` reference the named entity or user as specified below. A question mark means nullable. Use text with check constraints for the state values in the [workflow](workflow.md).
+
+## Entities
+
+| Table | Core columns | Constraints and relationships |
+| --- | --- | --- |
+| users | email, password_hash, display_name, role, active, deleted_at? | Unique normalized email. Role is citizen, volunteer or operations |
+| sessions | user_id, refresh_digest, expires_at, revoked_at? | Unique digest. Revoke on logout |
+| volunteers | user_id, available, skills text[] | Unique user with volunteer role |
+| incidents | citizen_id, category, description, latitude, longitude, location_label, status, priority?, reviewed_by?, review_reason?, resolved_at?, public_summary?, version | Citizen and reviewer reference users. Coordinates within ±90 and ±180 respectively. Version starts at 1 |
+| analyses | incident_id, state, model, suggested_priority?, rationale?, attempts | One job per report. State queued, running, ready or failed |
+| assignments | incident_id, volunteer_id, assigned_by, status, completed_at? | Volunteer references volunteers. Assigner references users |
+| shelters | name, address, latitude, longitude, capacity, occupied, is_open, version | Integer occupancy between zero and capacity |
+| resources | name, unit, depot, on_hand, version | Unique name, unit and depot combination. Nonnegative integer stock |
+| allocations | incident_id, resource_id, allocated_by, quantity, status | Positive integer quantity. Allocator references users |
+| incident_events | incident_id, actor_id?, event_type, status, public_message?, internal_note? | Actor references users. Null for system events. Append only |
+| notifications | user_id, event_id, read_at? | Event references incident_events. Unique recipient and event |
+| request_keys | user_id, operation, request_key, payload_digest, result_id, expires_at | Unique user, operation and key. Result UUID identifies the created object by operation |
+
+Priority values are `low`, `medium`, `high` and `critical`. Only the review action sets incident priority. Store operator reasoning separately from model output. Users can report multiple incidents. Each incident has a history of assignments, events and allocations.
+
+## Consistency rules
+
+1. Index foreign keys, incident status with creation time, citizen with creation time and unread notifications by recipient. Use explicit RESTRICT on referenced records and CASCADE for user sessions. Deactivate users with historical records.
+2. Use partial unique indexes on incident and volunteer IDs separately for assignments in offered, accepted or in_progress states. Lock the affected records before validating availability.
+3. Available quantity equals on_hand minus the sum of reserved allocations. Lock the resource row before checking stock. Consumption reduces on_hand and closes the reservation together. Release closes it without reducing stock. Reject repeated settlement.
+4. Check the supplied version on incident, shelter and stock changes. Increment on success. Write incident events and recipient notifications in the same transaction as the change. Roll back all writes on failure.
+5. Reserve a request key and save its result atomically. Equal retries return the original result. A changed payload with the same key is a conflict. Proposed retry window is 24 hours.
+
+## Migration checks
+
+Create users first, then volunteers, incidents and inventory, then dependent records. Review each Alembic revision for constraints and indexes. Test a clean upgrade and upgrade from the previous revision against a disposable database. Verify rollback or a documented restore path. Keep synthetic fixtures separate from migrations.
+## Module 02
+
+Revision 0002 creates users and sessions. Remaining tables are planned. Staff identity is stored in users until volunteer profiles are introduced.

@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from core.database import engine
+from services.live import signal
 from models.shelter import shelters
 
 
@@ -27,6 +28,7 @@ async def create(data):
     validate(data.capacity, data.occupied)
     async with engine.begin() as db:
         result = await db.execute(shelters.insert().values(**data.model_dump()).returning(shelters))
+        await signal(db, "everyone", "shelter.updated")
         return listing(result.mappings().one())
 
 
@@ -42,4 +44,5 @@ async def update(site_id, data):
         validate(changes.get("capacity", row["capacity"]), changes.get("occupied", row["occupied"]))
         updated = await db.execute(shelters.update().where(shelters.c.id == site_id)
                                    .values(**changes, version=data.version + 1).returning(shelters))
+        await signal(db, "everyone", "shelter.updated")
         return listing(updated.mappings().one())

@@ -1,6 +1,8 @@
 import Shelters from "@/components/shelters/Shelters";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useLiveUpdates } from "@/lib/live";
+import { useEffect, useState, useCallback } from "react";
+import NotificationBell from "@/components/shared/NotificationBell";
 import { Activity, ArrowUpRight, CircleCheck, Clock3, Files, Inbox, LogOut } from "lucide-react";
 import ReportHistory from "./ReportHistory";
 import ReportForm from "./ReportForm";
@@ -14,6 +16,9 @@ export default function CitizenDashboard({name,exit,message}:Props) {
   const [own,setOwn] = useState<Report[]>([]);
   const [state,setState] = useState<"loading"|"ready"|"failed">("loading");
   const [attempt,setAttempt] = useState(0);
+  useLiveUpdates(useCallback((kind:string)=>{
+    if(kind==="sync" || kind==="incident.updated")setAttempt(n=>n+1);
+  },[]));
   const [receipt,setReceipt] = useState("");
   useEffect(()=>{
     let active=true;
@@ -37,6 +42,7 @@ export default function CitizenDashboard({name,exit,message}:Props) {
         <a href="#shelters" className="text-sm font-semibold text-primary">Shelters</a>
         <a href="#history" className="ml-6 hidden text-sm font-semibold text-primary sm:block">My reports</a>
         <Link href="/status" className="hidden items-center gap-1 text-sm text-slate-600 sm:flex">System status<ArrowUpRight size={15}/></Link>
+        <NotificationBell/>
         <button onClick={exit} className="ml-auto flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium"><LogOut size={16}/>Sign out</button>
       </nav>
     </header>

@@ -65,3 +65,7 @@ An operator can review immediately or wait for the advisory panel to update. Mod
 ## Module 10
 
 The analytics panel selects reports by creation date and shows their current status and operator rating. The browser converts the inclusive last local calendar date to the next midnight for the exclusive API bound. A report resolved after the reporting range still contributes to that cohort. The median uses elapsed time from report creation to operator closure, excluding open reports and missing or negative intervals. AI suggestions do not count as operator ratings.
+
+## Module 11
+
+Connected dashboards refresh automatically. A report alerts operations. Offers alert the selected volunteer. Status changes alert the owner and other active operators. The actor receives no self-notification. Manual refresh is available during outages. Reconnection restores the current queue, report history, tasks and inbox from the API.

@@ -1,6 +1,6 @@
-﻿# ResQNet implementation plan
+# ResQNet implementation plan
 
-**Current state** — Operations analytics verified locally. Next milestone is notifications.
+**Current state** — Public landing page verified locally. Next milestone is integration testing.
 
 Work in order. Before starting a module, confirm its acceptance criteria. Record the commit, checks run and outstanding limitations when marking it complete. Use the [workflow](docs/workflow.md) as the integration test.
 
@@ -16,9 +16,9 @@ Work in order. Before starting a module, confirm its acceptance criteria. Record
 | 08 | Resources | Reserve, release and consume inventory. Concurrent requests cannot overbook | Complete |
 | 09 | AI | Review suggestions, record overrides and demonstrate manual fallback on model timeout | Complete |
 | 10 | Analytics | Filter counts and resolution times by date. Reconcile with known fixture totals | Complete |
-| 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Next |
-| 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Planned |
-| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Planned |
+| 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Complete |
+| 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Complete |
+| 13 | Integration | Run all role journeys, permission checks, keyboard navigation and failure scenarios | Next |
 | 14 | Deployment | Verify staging configuration, migrations, backups, restore, rollback and smoke tests | Planned |
 
 ## Decisions before implementation
@@ -65,3 +65,11 @@ Revision 0007 applied and checked. Eleven tests passed including simulated timeo
 ## Module 10 verification
 
 All 12 backend tests passed, including role restrictions, report-date boundaries, known totals, odd and even medians, null priorities and empty results. Existing TestClient warning remains. Lint, type checking and production build passed. Edge verified date validation, chart filtering, reset, empty states and layout at 320, 390 and 1280 pixels. No migration required.
+
+## Module 11 verification
+
+Revision 0008 applied and checked. Fifteen backend tests passed, including WebSocket rejection, recipient filtering, idempotent read status and unread counts. Existing TestClient warning remains. Frontend lint, type checks and build passed. Edge verified automatic dashboard updates, a missed assignment after reconnect, single and bulk read status, persistence and resolution with three profiles.
+
+## Module 12 verification
+
+Frontend lint, type checking and production build passed. Edge verified the fictional walkthrough, mobile menu dismissal, role links and signed-in redirects for all three roles. No horizontal overflow at 320, 390, 768, 1024 or 1440 pixels.

@@ -7,7 +7,8 @@ from models.assignment import assignments as tasks
 from models.identity import users
 from models.resource import allocations
 from services.analysis import record_decision
-from models.incident import incidents, events
+from models.incident import incidents
+from services.notifications import record_event
 
 ACTIVE = ("offered", "accepted", "in_progress")
 
@@ -25,12 +26,11 @@ async def locked(db, incident_id):
     return row
 
 
-async def record(db, actor, incident_id, status, message, **changes):
+async def record(db, actor, incident_id, status, message, volunteer=None, **changes):
     version = await db.scalar(incidents.update().where(incidents.c.id == incident_id)
                               .values(status=status, version=incidents.c.version + 1, **changes)
                               .returning(incidents.c.version))
-    await db.execute(events.insert().values(incident_id=incident_id, actor_id=actor,
-                                            status=status, public_message=message))
+    await record_event(db, actor, incident_id, status, message, volunteer)
     return {"id": incident_id, "status": status, "version": version}
 
 
@@ -85,7 +85,7 @@ async def offer(actor, incident_id, data, key):
             task_id = await db.scalar(tasks.insert().values(
                 incident_id=incident_id, assigned_by=actor, volunteer_id=person,
                 request_key=key, request_version=data.version).returning(tasks.c.id))
-            await record(db, actor, incident_id, "assigned", "A volunteer has been offered the task.")
+            await record(db, actor, incident_id, "assigned", "A volunteer has been offered the task.", volunteer=person)
             return {"id": task_id, "status": "offered"}
     except IntegrityError:
         raise HTTPException(409, "Assignment conflict. Refresh availability.") from None

@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from core.database import engine
 from models.incident import incidents, events
 from services.analysis import enqueue
+from services.notifications import record_event
 
 
 async def with_timeline(db, rows):
@@ -35,10 +36,7 @@ async def create(owner, key, data):
         row = (await db.execute(statement)).mappings().first()
         if row:
             await enqueue(db, row["id"])
-            await db.execute(events.insert().values(
-                incident_id=row["id"], actor_id=owner, status="reported",
-                public_message="Report saved in the ResQNet demo."
-            ))
+            await record_event(db, owner, row["id"], "reported", "Report saved in the ResQNet demo.")
         else:
             row = (await db.execute(select(incidents).where(
                 incidents.c.citizen_id == owner, incidents.c.request_key == key

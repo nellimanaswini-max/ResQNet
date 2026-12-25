@@ -1,8 +1,8 @@
-﻿# ResQNet
+# ResQNet
 
 ResQNet connects citizens reporting emergencies, volunteers working on assignments and operations teams coordinating the response. The first target is a Smart India Hackathon demonstration using fictional incidents.
 
-**Modules 01 through 10 implemented.** The local status page checks API and database readiness. No emergency reporting or dispatch is available.
+**Modules 01 through 12 implemented.** Guests can explore a fictional flood response at `/`. Signed-in users return to their dashboard. The local status page checks API and database readiness. No emergency reporting or dispatch is available.
 
 ## Start here
 
@@ -79,7 +79,7 @@ Run the Alembic upgrade above on existing installations. On /citizen choose Repo
 
 ## Coordination demo
 
-Use separate browser profiles for each role. Provision staff as described above. Volunteers start off duty. Go on duty, submit a fictional citizen report, then refresh the operations queue. Select the report, record priority and an internal reason, and offer it to a volunteer. Refresh tasks, accept, start and complete. Refresh the queue, verify completion and enter a public summary to resolve. Refresh citizen reports and expand the timeline. Updates require manual refresh. All operators share one demo queue. No dispatch service is connected.
+Use separate browser profiles for each role. Provision staff as described above. Volunteers start off duty. Go on duty, submit a fictional citizen report, then refresh the operations queue. Select the report, record priority and an internal reason, and offer it to a volunteer. Refresh tasks, accept, start and complete. Refresh the queue, verify completion and enter a public summary to resolve. Refresh citizen reports and expand the timeline. These views now update automatically while connected. Manual refresh remains available. All operators share one demo queue. No dispatch service is connected.
 
 ## Shelter management
 
@@ -98,3 +98,9 @@ Use fictional information only. Basic filtering of links, email addresses and lo
 ## Incident analytics
 
 Sign in as operations and select Analytics. All reports are included initially. Pick the last 7 or 30 days, or apply a custom reporting range including both local calendar dates. Select a status or priority bar to narrow both charts. Select the same bar again to clear it. Reset filters restores all records. Refresh analytics retrieves current counts independently of the queue.
+
+## Live dashboard notifications
+
+Install the updated backend requirements and apply migrations through 0008 before starting FastAPI. The browser derives the WebSocket URL from NEXT_PUBLIC_API_BASE_URL. Use localhost consistently and allow the frontend origin in CORS_ORIGINS. Proxies must forward WebSocket upgrades. HTTPS uses WSS.
+
+Use separate browser profiles for each role. Submit a report and watch the Operations queue. Offer it to an on-duty volunteer and check the volunteer bell. The citizen receives status messages through resolution. Use Unread only, Mark read or Mark all read. After a disconnect the browser retries and reloads the current state. Notifications are in-app only. No emergency services are contacted.

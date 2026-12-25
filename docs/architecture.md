@@ -43,3 +43,7 @@ See the [schema](database-schema.md) for persistence and [API](api-specification
 ## Local analysis worker
 
 The FastAPI lifespan starts one coroutine per process. It claims jobs with row locking and SKIP LOCKED, releases the transaction, then calls Ollama. Stale running jobs become eligible after the timeout plus 30 seconds. Completion checks attempt number and running state. Review locks the job and skips unfinished work. The model receives category and up to 1,200 filtered description characters. No structured address, coordinates or identity fields are sent. Free text may still contain identifying details.
+
+## Module 11 delivery
+
+PostgreSQL stores recipients and events in one transaction. A dedicated LISTEN connection in each API process receives transactional NOTIFY signals after commit. In-process queues forward only event types to authenticated sockets. Reconnection and queue overflow trigger a full resync. The durable inbox provides recovery for missed notifications. Other live updates such as inventory changes refresh the corresponding view without creating inbox entries.

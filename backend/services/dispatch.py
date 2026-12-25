@@ -1,0 +1,103 @@
+from fastapi import HTTPException
+from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
+
+from core.database import engine
+from models.assignment import assignments as tasks
+from models.identity import users
+from models.resource import allocations
+from models.incident import incidents, events
+
+ACTIVE = ("offered", "accepted", "in_progress")
+
+
+def require(condition, message="Report changed. Refresh the queue and try again."):
+    if not condition:
+        raise HTTPException(409, message)
+
+
+async def locked(db, incident_id):
+    row = (await db.execute(select(incidents).where(
+        incidents.c.id == incident_id).with_for_update())).mappings().first()
+    if not row:
+        raise HTTPException(404, "Report not found.")
+    return row
+
+
+async def record(db, actor, incident_id, status, message, **changes):
+    version = await db.scalar(incidents.update().where(incidents.c.id == incident_id)
+                              .values(status=status, version=incidents.c.version + 1, **changes)
+                              .returning(incidents.c.version))
+    await db.execute(events.insert().values(incident_id=incident_id, actor_id=actor,
+                                            status=status, public_message=message))
+    return {"id": incident_id, "status": status, "version": version}
+
+
+async def review(actor, incident_id, data):
+    async with engine.begin() as db:
+        row = await locked(db, incident_id)
+        require(row["status"] == "reported" and row["version"] == data.version)
+        return await record(db, actor, incident_id, "reviewed", "Operations reviewed your report.",
+                            priority=data.priority, reviewed_by=actor, review_reason=data.review_reason)
+
+
+async def roster(db):
+    busy = select(tasks.c.id).where(tasks.c.volunteer_id == users.c.id,
+                                    tasks.c.status.in_(ACTIVE)).exists()
+    return (await db.execute(select(users.c.id, users.c.display_name).where(
+        users.c.active, users.c.deleted_at.is_(None), users.c.role == "volunteer",
+        users.c.available, busy.is_(False)).order_by(users.c.display_name))).mappings().all()
+
+
+async def queue():
+    latest = select(tasks.c.id).where(tasks.c.incident_id == incidents.c.id).order_by(
+        tasks.c.created_at.desc(), tasks.c.id.desc()).limit(1).correlate(incidents).scalar_subquery()
+    query = select(
+        incidents.c.id, incidents.c.created_at, incidents.c.version, incidents.c.priority,
+        incidents.c.status, incidents.c.category, incidents.c.description, incidents.c.location_label,
+        incidents.c.latitude, incidents.c.longitude, incidents.c.review_reason,
+        incidents.c.public_summary, tasks.c.status.label("task_status"),
+        users.c.display_name.label("volunteer")
+    ).select_from(incidents.outerjoin(tasks, tasks.c.id == latest).outerjoin(
+        users, users.c.id == tasks.c.volunteer_id)).order_by(incidents.c.created_at.desc())
+    async with engine.connect() as db:
+        return {"items": (await db.execute(query)).mappings().all(), "volunteers": await roster(db)}
+
+
+async def offer(actor, incident_id, data, key):
+    try:
+        async with engine.begin() as db:
+            row = await locked(db, incident_id)
+            previous = (await db.execute(select(tasks).where(
+                tasks.c.assigned_by == actor, tasks.c.request_key == key))).mappings().first()
+            if previous:
+                require(previous["incident_id"] == incident_id and
+                        previous["request_version"] == data.version and
+                        previous["volunteer_id"] == data.volunteer_id, "Submission key already used.")
+                return {"id": previous["id"], "status": previous["status"]}
+            require(row["status"] == "reviewed" and row["version"] == data.version)
+            person = await db.scalar(select(users.c.id).where(
+                users.c.id == data.volunteer_id, users.c.role == "volunteer",
+                users.c.available, users.c.active, users.c.deleted_at.is_(None)).with_for_update())
+            require(person, "Volunteer unavailable.")
+            task_id = await db.scalar(tasks.insert().values(
+                incident_id=incident_id, assigned_by=actor, volunteer_id=person,
+                request_key=key, request_version=data.version).returning(tasks.c.id))
+            await record(db, actor, incident_id, "assigned", "A volunteer has been offered the task.")
+            return {"id": task_id, "status": "offered"}
+    except IntegrityError:
+        raise HTTPException(409, "Assignment conflict. Refresh availability.") from None
+
+
+async def resolve(actor, incident_id, data):
+    async with engine.begin() as db:
+        row = await locked(db, incident_id)
+        require(row["status"] == "in_progress" and row["version"] == data.version)
+        done = await db.scalar(select(tasks.c.id).where(
+            tasks.c.incident_id == incident_id, tasks.c.status == "completed"))
+        require(done, "Volunteer completion is required.")
+        pending = await db.scalar(select(allocations.c.id).where(
+            allocations.c.incident_id == incident_id, allocations.c.status == "reserved"))
+        require(not pending, "Release or consume outstanding reservations before closing.")
+        return await record(db, actor, incident_id, "resolved", data.public_summary,
+                            public_summary=data.public_summary, resolved_at=func.now())

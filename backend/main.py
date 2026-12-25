@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException
 
 from core.config import settings
 from core.database import engine
-from routers import auth, health
+from routers import auth, health, incidents, dispatch, volunteers, shelters, resources
 
 
 @asynccontextmanager
@@ -19,9 +19,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="ResQNet", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
-                   allow_credentials=True, allow_methods=["GET", "POST"],
-                   allow_headers=["Authorization", "Content-Type", "X-ResQNet"])
-for router in (auth.router, health.router):
+                   allow_credentials=True, allow_methods=["GET", "POST", "PATCH"],
+                   allow_headers=["Authorization", "Content-Type", "X-ResQNet", "Idempotency-Key"])
+for router in (auth.router, health.router, incidents.router, dispatch.router, volunteers.router, shelters.router, resources.router):
     app.include_router(router, prefix="/api/v1")
 
 

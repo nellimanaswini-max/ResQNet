@@ -41,3 +41,19 @@ For the initial demo, allow one active volunteer per incident. A decline frees t
 Operations updates shelter occupancy and availability. Citizens see open sites with remaining capacity and the time of the last update. Display a full site as full. Availability does not guarantee admission.
 
 Operations filters analytics by reporting date. Counts use distinct incidents. Resolution duration runs from report creation to operator closure. Exclude open reports from duration calculations and show an empty state when none qualify.
+
+## Module 04 boundary
+
+The working flow ends at reported. The form retains a submission key for unchanged retries while mounted. A reload clears the draft. Check saved history before starting another report. Fictional examples are separate from persisted reports.
+
+## Modules 05 and 06
+
+The demo now implements all incident and assignment transitions above with manual refresh. Changing availability affects future offers only. The citizen timeline shows public messages, including volunteer completion pending operator closure. Inventory settlement will be added with Module 08. AI suggestions and live events remain planned.
+
+## Module 07
+
+New locations appear after Refresh shelters when open. Full locations remain visible with a Full label. Closing hides the site on the next citizen refresh and preserves occupancy. Reopening restores the listing. A conflicting edit requires reopening the editor with current counts.
+
+## Module 08
+
+Operations may reserve after review, including during assignment and work. A shortage leaves the volunteer assignment unchanged. Release makes units available again. Consumption reduces both on-hand and reserved counts. Both actions settle a whole allocation. Operations must settle all outstanding reservations before closing a completed task. Refresh manually to see updates from other operators.

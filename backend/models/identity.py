@@ -19,6 +19,7 @@ users = Table(
     Column("display_name", String(80), nullable=False),
     Column("password_hash", String(128), nullable=False),
     Column("role", String(16), nullable=False),
+    Column("available", Boolean, nullable=False, server_default="false"),
     Column("active", Boolean, nullable=False, server_default="true"),
     Column("deleted_at", DateTime(timezone=True)),
     CheckConstraint("role IN ('citizen','volunteer','operations')", name="valid_role"),

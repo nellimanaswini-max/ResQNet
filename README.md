@@ -2,7 +2,7 @@
 
 ResQNet connects citizens reporting emergencies, volunteers working on assignments and operations teams coordinating the response. The first target is a Smart India Hackathon demonstration using fictional incidents.
 
-**Modules 01 and 02 implemented.** The local status page checks API and database readiness. No emergency reporting or dispatch is available.
+**Modules 01 through 08 implemented.** The local status page checks API and database readiness. No emergency reporting or dispatch is available.
 
 ## Start here
 
@@ -63,8 +63,28 @@ A citizen submits one report. Operations reviews the report, assigns a volunteer
 
 ## Accounts and local testing
 
-Open http://localhost:3000/signup to register a fictional citizen. Use a password of at least 12 characters and at most 72 UTF-8 bytes. All roles sign in at /login. The role pages are protected shells. See /status for diagnostics.
+Open http://localhost:3000/signup to register a fictional citizen. Use a password of at least 12 characters and at most 72 UTF-8 bytes. All roles sign in at /login. Citizens land on /citizen. Staff land on /operations or /volunteer. See /status for diagnostics.
 
 From backend, an administrator can run .venv/Scripts/python.exe manage_staff.py volunteer or .venv/Scripts/python.exe manage_staff.py operations and answer the prompts. No default staff accounts are installed.
 
 The setup script generates JWT_SECRET_KEY for local use. COOKIE_SECURE=false is for local HTTP only. Before deployment use HTTPS, secure cookies and a reviewed origin configuration. Recovery, email verification and rate limiting remain future work. Run pytest against the local demo database only. Tests insert and remove temporary accounts.
+
+## Citizen dashboard
+
+Select View sample reports to browse four fictional examples. Expand a row to inspect its timeline. Search by ID, incident or location and combine with a status filter. Hide sample reports or reload to return to your saved history.
+
+## Citizen reporting
+
+Run the Alembic upgrade above on existing installations. On /citizen choose Report an incident. Use fictional details and either enter coordinates or select a point on the map. The optional map starts in Hyderabad and loads tiles from OpenStreetMap. A successful submission returns an ID. Expand a report to view details and its timeline. If the response is lost, retry unchanged in the same tab before reloading. Check history before resubmitting after a reload. No dispatch service is connected.
+
+## Coordination demo
+
+Use separate browser profiles for each role. Provision staff as described above. Volunteers start off duty. Go on duty, submit a fictional citizen report, then refresh the operations queue. Select the report, record priority and an internal reason, and offer it to a volunteer. Refresh tasks, accept, start and complete. Refresh the queue, verify completion and enter a public summary to resolve. Refresh citizen reports and expand the timeline. Updates require manual refresh. All operators share one demo queue. No dispatch service is connected.
+
+## Shelter management
+
+Run the documented Alembic upgrade for existing installations. Sign in as operations, select Shelters and add a fictional location. Edit capacity, occupancy and open status as needed. Citizens can search open shelters by name or address, check the update time and follow an OpenStreetMap link. Refresh shelters to fetch changes. No reservation or admission is provided.
+
+## Resource management
+
+Use the Alembic upgrade above for an existing database. In Operations, open Inventory and add a stock item with a unit, depot and physical count. Edit stock to reconcile counts, including reserved supplies. On a reviewed or active incident, use Incident supplies to reserve a quantity. Release unused reservations or select Mark used and confirm to deduct the entire reservation. Split quantities into separate reservations when only part may be used. Refresh queue to see other operators' changes.

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosRequestConfig } from "axios";
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -45,4 +45,18 @@ export async function signOut() {
   try { await api.post("/auth/logout"); }
   catch (e) { if (!axios.isAxiosError(e) || e.response?.status !== 401) throw e; }
   session = undefined;
+}
+
+export async function authorized<T>(config:AxiosRequestConfig):Promise<T> {
+  const send = (s:Session) => api.request<Envelope<T>>({...config,
+    headers:{...config.headers,Authorization:"Bearer "+s.access_token}});
+  const initial = session ?? await refresh();
+  try {
+    return (await send(initial)).data.data;
+  } catch (error) {
+    if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+    const next = await refresh();
+    if (initial.user.email !== next.user.email) throw new Error("Account changed");
+    return (await send(next)).data.data;
+  }
 }

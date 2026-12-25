@@ -1,6 +1,7 @@
 export const steps = ["Reported", "Reviewed", "Assigned", "In progress", "Resolved"] as const;
 export type Report = {
   id: string;
+  current?:string;
   title: string;
   location: string;
   day: string;
@@ -19,5 +20,5 @@ export const examples: Report[] = [
 ];
 
 export function status(report: Report) {
-  return report.labels?.at(-1) ?? steps[report.times.length - 1];
+  return report.current ?? report.labels?.at(-1) ?? steps[report.times.length - 1];
 }

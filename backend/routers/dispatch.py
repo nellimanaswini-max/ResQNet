@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from routers.auth import identity, result
+from routers.incidents import citizen
 from schemas.dispatch import Offer, Resolution, Review
 from services import dispatch
 
@@ -31,5 +32,5 @@ async def offer(incident_id: UUID, data: Offer, idempotency_key: UUID = Header()
 
 
 @router.patch("/incidents/{incident_id}/resolve")
-async def resolve(incident_id: UUID, data: Resolution, actor=Depends(operator)):
+async def resolve(incident_id: UUID, data: Resolution, actor=Depends(citizen)):
     return result(await dispatch.resolve(actor, incident_id, data))

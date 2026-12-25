@@ -14,10 +14,9 @@ assignments = Table(
     Column("status", String(20), nullable=False, server_default="offered"),
     Column("completed_at", DateTime(timezone=True)),
     UniqueConstraint("assigned_by", "request_key", name="uq_assignment_request"),
-    CheckConstraint("status IN ('offered','accepted','in_progress','completed','declined')",
+    CheckConstraint("status IN ('offered','accepted','in_progress','completed','declined','closed')",
                     name="assignment_status"),
 )
 
-for field in ("incident_id", "volunteer_id"):
-    Index("uq_active_" + field, assignments.c[field], unique=True,
-          postgresql_where=text("status IN ('offered','accepted','in_progress')"))
+Index("uq_active_volunteer_id", assignments.c.volunteer_id, unique=True,
+      postgresql_where=text("status IN ('offered','accepted','in_progress')"))

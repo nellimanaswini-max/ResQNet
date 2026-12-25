@@ -1,4 +1,4 @@
-﻿# API contract proposal
+# API contract proposal
 
 Development base `http://localhost:8000/api/v1`. All paths below are relative to this base. No endpoints are deployed. Use JSON, UUIDs, UTC ISO 8601 timestamps and the [project response envelope](../PROJECT_RULES.md). All routes require a Bearer access token unless explicitly marked public or refresh-cookie access.
 
@@ -13,7 +13,7 @@ Development base `http://localhost:8000/api/v1`. All paths below are relative to
 | POST /auth/logout | Refresh cookie | Revoke session and clear cookie |
 | GET /users/me | Signed in | Own id, display_name, role and email |
 
-Staff accounts are provisioned separately. Check origin and CSRF protection on cookie-based writes. Never include password hashes or session digests in responses.
+POST /auth/volunteer accepts the same fields as citizen registration and returns pending with no session. Only the locally provisioned owner can GET /admin/applications or PATCH /admin/applications/{uid}/{decision} with approve or decline. Repeat decisions return 409. Check origin and CSRF protection on cookie-based writes. Never include password hashes or session digests in responses.
 
 ## Reports and dispatch
 
@@ -27,9 +27,9 @@ Staff accounts are provisioned separately. Check origin and CSRF protection on c
 | GET /volunteers | Operations | Filter by available. Exclude busy volunteers when requesting available staff |
 | PATCH /volunteers/me | Volunteer | available → own availability |
 | POST /incidents/{id}/assignments | Operations | volunteer_id, version → offered assignment |
-| GET /assignments | Volunteer or operations | Own tasks or authorized assignments |
+| GET /assignments | Volunteer | Own tasks and open community requests |
 | PATCH /assignments/{id} | Assigned volunteer | status → updated task and incident status |
-| PATCH /incidents/{id}/resolve | Operations | public_summary, version → resolved report |
+| PATCH /incidents/{id}/resolve | Reporting citizen | public_summary → resolved report |
 
 Citizens receive public events only. Volunteers receive location and task details only while assigned. Recheck access on each request. Follow the [transition table](workflow.md) for allowed changes.
 
@@ -142,3 +142,11 @@ The response contains total, by_status, by_priority, timed_resolutions and media
 Send {"access_token":"<access token>"} within eight seconds of opening the socket. The server checks the browser origin, authenticates the session and derives audiences. Code 4401 indicates a new access token is needed. The first sync triggers an inbox and dashboard refresh. Heartbeats recheck the session after 20 idle seconds. Further signals include notification.read, roster.updated, stock.updated, shelter.updated and offline. No report content or credentials are sent in update frames.
 
 GET /notifications returns items, unread_count and has_more. Use page, limit and unread=true to filter. PATCH /notifications/{id} with {"read":true} marks one item. PATCH /notifications with the same body marks all unread items for the signed-in account. A different recipient's ID returns 404.
+
+## Volunteer discovery
+
+GET /assignments returns the volunteer’s tasks and new unresolved community requests. Opportunities include description, category, helper count, shared updates and coordinates rounded to two decimal places. Active assignments also include exact locations. New reports send in-app notifications to approved volunteers.
+
+POST /opportunities/{incident_id}/claim accepts the displayed version. Concurrent joins are allowed even when another volunteer has advanced the version. The server locks the report and checks current eligibility. Duplicate or conflicting participation returns 409.
+
+POST /assignments/{task_id}/comments accepts a message of 1 to 450 characters from the assigned volunteer while the request is open and their task is accepted, in progress or completed. PATCH /incidents/{id}/resolve closes remaining active assignments and prevents new joins and comments. Only the reporting citizen can close.

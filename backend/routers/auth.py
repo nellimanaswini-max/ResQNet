@@ -1,3 +1,4 @@
+from uuid import UUID
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -67,3 +68,25 @@ async def workspace(role: Literal["citizen", "volunteer", "operations"], user=De
     if user["role"] != role:
         raise HTTPException(403, "This workspace belongs to a different role.")
     return result(user)
+
+
+@router.post("/auth/volunteer", status_code=201)
+async def apply(data: Registration):
+    await auth.register(data, "volunteer", applicant=True)
+    return result({"status": "pending"})
+
+
+async def owner(user=Depends(identity)):
+    if user["role"] != "operations" or not user["owner"]:
+        raise HTTPException(403, "Only the owner can review applications.")
+
+
+@router.get("/admin/applications", dependencies=[Depends(owner)])
+async def applications():
+    return result(await auth.applications())
+
+
+@router.patch("/admin/applications/{uid}/{decision}", dependencies=[Depends(owner)])
+async def decide(uid: UUID, decision: Literal["approve", "decline"]):
+    await auth.review(uid, decision == "approve")
+    return result(None)

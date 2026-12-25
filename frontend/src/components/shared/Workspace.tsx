@@ -48,7 +48,7 @@ export default function Workspace({role}:{role:Role}) {
       {user && <NotificationBell key={user.email}/>}
       <Button className="ml-auto" onClick={exit}>Sign out</Button>
     </header>
-    {user ? (role==="operations" ? <Operations key={user.email}/> : <Volunteer key={user.email}/>)
+    {user ? (role==="operations" ? <Operations owner={user.owner} key={user.email}/> : <Volunteer key={user.email}/>)
       : <p role="status">{message || "Checking access…"}</p>}
     {user && message && <p role="alert">{message}</p>}
     <p className="mt-6 text-sm">Local demo · No emergency help can be dispatched.</p>

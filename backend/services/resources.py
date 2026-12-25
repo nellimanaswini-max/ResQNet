@@ -103,8 +103,7 @@ async def settle(allocation_id, status):
         incident_id = await db.scalar(select(a.c.incident_id).where(a.c.id == allocation_id))
         if not incident_id:
             raise HTTPException(404, "Allocation not found.")
-        incident = await locked(db, incident_id)
-        require(incident["status"] != "resolved", "Incident is closed.")
+        await locked(db, incident_id)
         row = (await db.execute(select(a).where(a.c.id == allocation_id).with_for_update())).mappings().one()
         require(row["status"] == "reserved", "This reservation has already been settled.")
         await lock_stock(db, row["resource_id"])

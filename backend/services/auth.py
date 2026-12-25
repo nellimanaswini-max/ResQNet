@@ -13,16 +13,18 @@ from models.identity import users, sessions
 
 
 def public(user):
-    return {key: user[key] for key in ("id", "email", "display_name", "role")}
+    return {"owner": user["owner"] is True,
+            **{key: user[key] for key in ("id", "email", "display_name", "role")}}
 
 
-async def register(data, role="citizen"):
+async def register(data, role="citizen", *, applicant=False, owner=False):
     hashed = await run_in_threadpool(bcrypt.hash, data.password)
     try:
         async with engine.begin() as db:
             row = (await db.execute(users.insert().values(
                 display_name=data.display_name, email=data.email.lower(),
-                password_hash=hashed, role=role
+                password_hash=hashed, role=role, owner=True if owner else None,
+                active=not applicant, application="pending" if applicant else None
             ).returning(users))).mappings().one()
             return public(row)
     except IntegrityError:
@@ -38,10 +40,14 @@ def issued(user, sid, token):
 async def login(data):
     async with engine.connect() as db:
         user = (await db.execute(select(users).where(
-            users.c.email == data.email.lower(), users.c.active,
+            users.c.email == data.email.lower(), (users.c.active | users.c.application.is_not(None)),
             users.c.deleted_at.is_(None)))).mappings().first()
     if not user or not await run_in_threadpool(bcrypt.verify, data.password, user["password_hash"]):
         raise HTTPException(401, "Email or password is incorrect.")
+    if not user["active"]:
+        message = ("Your volunteer application is awaiting admin approval."
+                   if user["application"] == "pending" else "Your volunteer application was declined.")
+        raise HTTPException(403, message)
     token, hashed = security.refresh_pair()
     async with engine.begin() as db:
         sid = await db.scalar(sessions.insert().values(
@@ -82,3 +88,23 @@ async def current(token):
             if row:
                 return public(row)
     raise HTTPException(401, "Please sign in again.")
+
+
+def waiting():
+    return (users.c.role == "volunteer") & (users.c.application == "pending") & users.c.deleted_at.is_(None)
+
+
+async def applications():
+    async with engine.connect() as db:
+        result = await db.execute(select(users.c.id, users.c.display_name, users.c.email, users.c.created_at)
+                                  .where(waiting()).order_by(users.c.created_at))
+        return [dict(row) for row in result.mappings()]
+
+
+async def review(uid, approve):
+    async with engine.begin() as db:
+        changed = await db.scalar(users.update().where(waiting(), users.c.id == uid)
+                                  .values(active=approve, application=None if approve else "rejected")
+                                  .returning(users.c.id))
+        if not changed:
+            raise HTTPException(409, "Application is no longer pending.")

@@ -1,3 +1,4 @@
+import Applications from "./Applications";
 import Analytics from "@/components/analytics/Analytics";
 import Shelters from "@/components/shelters/Shelters";
 import Inventory, { useInventory } from "@/components/resources/Inventory";
@@ -9,7 +10,7 @@ import { useDesk,label,type Queue } from "./useDesk";
 
 const QueueMap=dynamic(()=>import("./QueueMap"),{ssr:false});
 const states=["reported","reviewed","assigned","in_progress","resolved"];
-export default function Operations(){
+export default function Operations({owner}:{owner:boolean}){
   const inventory=useInventory();
   const desk=useDesk<Queue>("/operations/queue");
   const [status,setStatus]=useState("");
@@ -24,12 +25,13 @@ export default function Operations(){
   const item=items.find(i=>i.id===selected) ?? items[0];
   return <>
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-semibold">Operations Center</h1>
+      <h1 className="text-3xl font-semibold">{owner?"Admin dashboard":"Operations Center"}</h1>
       <a href="#analytics" className="font-semibold text-primary underline">Analytics</a>
       <a href="#inventory" className="font-semibold text-primary underline">Inventory</a>
       <a href="#shelters" className="font-semibold text-primary underline">Shelters</a>
       <Button disabled={desk.busy} onClick={()=>{void desk.refresh();void inventory.refresh();}}>Refresh queue</Button>
     </div>
+    {owner && <Applications/>}
     {desk.error && <p role="alert" className="mb-4 text-red-800">{desk.error}</p>}
     {desk.data ? <>
       <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">

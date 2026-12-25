@@ -22,6 +22,7 @@ export default function IncidentPanel({item,desk,inventory}:{item:Incident;desk:
     <p className="rounded-lg bg-slate-50 p-4">{item.location_label}<br/><span className="text-sm text-slate-600">{item.latitude}, {item.longitude}</span></p>
     <AnalysisPanel url={url+"/analysis"} pending={item.status==="reported"} display={setDisplayed}/>
     {item.review_reason && <p>Internal review · {item.review_reason}</p>}
+    {item.volunteer_brief && <p>Volunteer brief · {item.volunteer_brief}</p>}
     {item.task_status && <p>Volunteer · {item.volunteer} · {label(item.task_status)}</p>}
     {item.public_summary && <p>Resolution · {item.public_summary}</p>}
     <fieldset disabled={desk.busy} className="min-w-0 text-sm font-semibold">
@@ -47,13 +48,7 @@ export default function IncidentPanel({item,desk,inventory}:{item:Incident;desk:
         </select></label>
         <Button className="mt-4">Offer assignment</Button>
       </form> : <p>No volunteers available. Refresh when a volunteer goes on duty.</p>)}
-      {item.status==="in_progress" && item.task_status==="completed" && <form onSubmit={e=>{
-        e.preventDefault();
-        void desk.change({url:url+"/resolve",data:{version,public_summary:new FormData(e.currentTarget).get("summary")}});
-      }}>
-        <label>Public resolution summary<textarea className={input} name="summary" required maxLength={500}/></label>
-        <Button className="mt-4">Resolve incident</Button>
-      </form>}
+      {item.status!=="resolved" && <p className="mt-3">The reporting citizen confirms when help is complete.</p>}
     </fieldset>
     {item.status!=="reported" && <Allocations item={item} desk={desk} inventory={inventory}/>}
   </article>;

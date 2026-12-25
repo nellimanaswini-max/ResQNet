@@ -16,12 +16,20 @@ async def record_event(db, actor, incident_id, status, message, volunteer=None):
     recipients = set((await db.scalars(select(users.c.id).where(
         users.c.role == "operations", users.c.active, users.c.deleted_at.is_(None)
     ))).all())
+    if status == "reported" and actor == owner:
+        recipients.update(await db.scalars(select(users.c.id).where(
+            users.c.role == "volunteer", users.c.active, users.c.deleted_at.is_(None))))
+    if status == "resolved" or message.startswith("Volunteer update"):
+        from models.assignment import assignments
+        recipients.update(await db.scalars(select(assignments.c.volunteer_id).where(
+            assignments.c.incident_id == incident_id, assignments.c.status != "declined")))
     recipients.add(owner)
     if volunteer:
         recipients.add(volunteer)
     recipients.discard(actor)
     if recipients:
         await db.execute(inbox.insert(), [{"user_id": uid, "event_id": event_id} for uid in recipients])
+    await signal(db, "volunteer", "assignment.updated")
     await signal(db, "operations", "incident.updated")
     await signal(db, owner, "incident.updated")
     if volunteer:
@@ -46,7 +54,11 @@ async def listing(user, unread, page, limit):
         for row in rows[:limit]:
             item = dict(row)
             if user["role"] == "volunteer":
-                item["public_message"] = "New assignment offer. Check your current task."
+                item["public_message"] = {
+                    "reported": "New citizen request. Check the volunteer board.",
+                    "resolved": "The citizen closed a request you joined."
+                }.get(item["status"], "A request you joined has an update." if item["public_message"].startswith("Volunteer update")
+                      else "New assignment offer. Check your current task.")
             elif item["status"] == "reported":
                 item["public_message"] = "New incident reported."
             items.append(item)

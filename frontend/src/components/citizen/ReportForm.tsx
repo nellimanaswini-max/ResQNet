@@ -59,6 +59,7 @@ export default function ReportForm({saved}:{saved:(report:Report)=>void}) {
               {Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}
             </select>
           </label>
+          <p className="text-sm text-slate-600">Approved volunteers immediately see your description and approximate area. Volunteers who join see your exact location. Leave out private details.</p>
           <label className="block">What happened?
             <textarea className={input} rows={3} maxLength={2000} {...register("description")}/>
           </label>

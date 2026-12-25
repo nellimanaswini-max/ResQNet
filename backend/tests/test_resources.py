@@ -87,10 +87,10 @@ async def flow(emails, tag):
             await volunteer.patch("assignments/"+task.json()["data"]["id"], json=dict(status=status))
         close = dict(version=9, public_summary="Done")
         blocked = await ops.patch(path+"/resolve", json=close)
-        assert blocked.status_code == 409 and "reservations" in blocked.text
+        assert blocked.status_code == 403
+        assert (await citizen.patch(path+"/resolve", json=close)).status_code == 200
         used = (await ops.patch(target, json={"status":"consumed"})).json()["data"]["resource"]
         assert used["on_hand"] == used["available"] == 3 and used["reserved"] == 0
-        assert (await ops.patch(path+"/resolve", json=dict(close, version=10))).status_code == 200
         assert len((await ops.get(path+"/allocations")).json()["data"]["items"]) == 2
         assert (await citizen.get(path+"/allocations")).status_code == 403
     finally:

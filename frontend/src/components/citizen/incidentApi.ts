@@ -10,11 +10,12 @@ export type Payload = {
   category:string; description:string; location_label:string; latitude:number; longitude:number;
 };
 type Incident = Payload & {
-  id:string; created_at:string; events:{created_at:string;status:string;public_message:string}[];
+  id:string; status:string; created_at:string; events:{created_at:string;status:string;public_message:string}[];
 };
 
 function asReport(item:Incident):Report {
   return {
+    current:item.status.replaceAll("_"," ").replace(/^./,s=>s.toUpperCase()),
     id:item.id, title:categories[item.category as keyof typeof categories] ?? item.category,
     location:item.location_label, day:new Date(item.created_at).toLocaleDateString(),
     times:item.events.map(e=>new Date(e.created_at).toLocaleString()),

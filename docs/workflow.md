@@ -57,3 +57,11 @@ New locations appear after Refresh shelters when open. Full locations remain vis
 ## Module 08
 
 Operations may reserve after review, including during assignment and work. A shortage leaves the volunteer assignment unchanged. Release makes units available again. Consumption reduces both on-hand and reserved counts. Both actions settle a whole allocation. Operations must settle all outstanding reservations before closing a completed task. Refresh manually to see updates from other operators.
+
+## Module 09
+
+An operator can review immediately or wait for the advisory panel to update. Model timeouts and invalid output leave manual review available. An operator may retry a failed analysis while the report is unreviewed. Saving a review prevents late advice from changing the result. The operator reason remains internal.
+
+## Module 10
+
+The analytics panel selects reports by creation date and shows their current status and operator rating. The browser converts the inclusive last local calendar date to the next midnight for the exclusive API bound. A report resolved after the reporting range still contributes to that cohort. The median uses elapsed time from report creation to operator closure, excluding open reports and missing or negative intervals. AI suggestions do not count as operator ratings.

@@ -13,6 +13,7 @@ class Versioned(Command):
 
 
 class Review(Versioned):
+    displayed_priority: Literal["low", "medium", "high", "critical"] | None = None
     priority: Literal["low", "medium", "high", "critical"]
     review_reason: str = Field(min_length=1, max_length=500, pattern=r"^[^\x00]+$")
 

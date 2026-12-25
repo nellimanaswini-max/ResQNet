@@ -126,3 +126,13 @@ GET /shelters returns data.items for signed-in users. Only operations may set in
 ## Module 08
 
 All six resource and allocation routes above require operations access. Lists return data.items. Stock counts are integers. PATCH /resources/{id} requires the current stock version. POST /incidents/{id}/allocations requires the current incident version and a UUID Idempotency-Key. A matching retry returns the same allocation ID. Conflicting keys, invalid state, insufficient availability, stale versions and repeated settlements return 409. Reservation and settlement increment the incident and stock versions. Reload both before further changes.
+
+## Module 09
+
+Only operations can GET /incidents/{id}/analysis. The response includes state, model, attempts, suggested_priority, rationale, decision and incident status. POST to the same URL queues an older or failed unreviewed report (202). Existing pending, ready or reviewed reports return 409. PATCH review optionally includes displayed_priority. A match with the stored suggestion lets the server compare the final selection and record matched or overridden. Missing or mismatched context records manual. Suggestions are advisory.
+
+## Module 10
+
+GET /analytics/summary requires operations access. Parameters are optional. Filter created_at by from (inclusive) and to (exclusive) ISO timestamps. Dates without an offset use UTC. Equal or reversed bounds return 422. The status and priority parameters may be combined. Priority unrated selects records with no operator rating.
+
+The response contains total, by_status, by_priority, timed_resolutions and median_resolution_minutes. All groups include zero counts. The median is null if no resolved report has a valid duration. No individual reports or personal details are returned.

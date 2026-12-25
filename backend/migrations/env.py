@@ -3,7 +3,7 @@ from sqlalchemy import create_engine
 
 from core.config import settings
 from core.database import Base
-from models import identity, incident, assignment, shelter, resource
+from models import identity, incident, assignment, shelter, resource, analysis
 
 options = dict(target_metadata=Base.metadata)
 if context.is_offline_mode():

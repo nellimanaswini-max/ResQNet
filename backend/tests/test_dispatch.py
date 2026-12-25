@@ -51,10 +51,15 @@ async def flow(emails):
             path = "incidents/" + response.json()["data"]["id"]
             paths.append(path)
             review = dict(version=1, priority="high", review_reason="private note")
+            assert (await citizen.get(path+"/analysis")).status_code == 403
+            assert (await volunteer.post(path+"/analysis")).status_code == 403
+            assert (await ops.get(path+"/analysis")).status_code == 200
             assert (await citizen.patch(path+"/review", json=review)).status_code == 403
             assert (await ops.patch(path+"/review", json=review)).status_code == 200
             assert (await ops.patch(path+"/review", json=review)).status_code == 409
             assert "private note" not in (await citizen.get(path)).text
+            assert (await ops.get(path+"/analysis")).json()["data"]["decision"] == "manual"
+            assert (await ops.post(path+"/analysis")).status_code == 409
         assert (await citizen.get("assignments")).status_code == 403
         assert (await volunteer.patch("volunteers/me", json={"available": True})).status_code == 200
         assert vid in (await ops.get("operations/queue")).text

@@ -6,6 +6,7 @@ from core.database import engine
 from models.assignment import assignments as tasks
 from models.identity import users
 from models.resource import allocations
+from services.analysis import record_decision
 from models.incident import incidents, events
 
 ACTIVE = ("offered", "accepted", "in_progress")
@@ -37,6 +38,7 @@ async def review(actor, incident_id, data):
     async with engine.begin() as db:
         row = await locked(db, incident_id)
         require(row["status"] == "reported" and row["version"] == data.version)
+        await record_decision(db, incident_id, data.priority, data.displayed_priority)
         return await record(db, actor, incident_id, "reviewed", "Operations reviewed your report.",
                             priority=data.priority, reviewed_by=actor, review_reason=data.review_reason)
 

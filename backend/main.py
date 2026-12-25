@@ -1,4 +1,6 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
+from services.analysis import worker
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -8,12 +10,18 @@ from starlette.exceptions import HTTPException
 
 from core.config import settings
 from core.database import engine
-from routers import auth, health, incidents, dispatch, volunteers, shelters, resources
+from routers import auth, health, incidents, dispatch, volunteers, shelters, resources, analysis, analytics
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
+    task = asyncio.create_task(worker())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
     await engine.dispose()
 
 
@@ -21,7 +29,7 @@ app = FastAPI(title="ResQNet", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                    allow_credentials=True, allow_methods=["GET", "POST", "PATCH"],
                    allow_headers=["Authorization", "Content-Type", "X-ResQNet", "Idempotency-Key"])
-for router in (auth.router, health.router, incidents.router, dispatch.router, volunteers.router, shelters.router, resources.router):
+for router in (auth.router, health.router, incidents.router, dispatch.router, volunteers.router, shelters.router, resources.router, analysis.router, analytics.router):
     app.include_router(router, prefix="/api/v1")
 
 

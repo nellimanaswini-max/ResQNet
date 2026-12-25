@@ -106,3 +106,23 @@ GET /api/v1/health is public. HTTP 200 returns data.database = ready. HTTP 503 r
 ## Module 02
 
 GET /workspaces/{role} requires a Bearer token and returns the matching profile or 403. Refresh and logout require an allowed Origin, X-ResQNet header set to web and the HTTP-only refresh cookie. Access JWTs last 15 minutes. Refresh credentials rotate within a fixed seven-day session. Logout revokes that session.
+
+## Module 04
+
+Citizen access is implemented for POST /incidents, GET /incidents and GET /incidents/{id}. Operations and volunteer access are deferred. The list supports page and limit. Search and status filtering are currently client-side. Each result includes an events array ordered oldest first. A missing or unowned ID returns 404.
+
+POST requires a UUID Idempotency-Key. Use category flood, fire, medical, food_water, shelter, blocked_road or other. Description requires 5–2000 characters and location_label 2–180. Both coordinates are required. The example above shows a subset of the returned fields. Repeating the same submission returns 201 with the existing record. Different content with the same key returns 409.
+
+## Modules 05 and 06
+
+Operations reads GET /operations/queue for items and available volunteers. Filtering is client-side. The combined queue replaces separate staff reads of /incidents and /volunteers for the demo. PATCH /incidents/{id}/review, POST /incidents/{id}/assignments and PATCH /incidents/{id}/resolve follow the table above. Use the latest incident version and a fresh assignment Idempotency-Key for each distinct offer. A stale write returns 409.
+
+Volunteers use PATCH /volunteers/me with available, GET /assignments for their own availability and items, and PATCH /assignments/{id} with status. Only active tasks include location and description. Unknown or unowned tasks return 404. The separate citizen endpoints remain owner-only.
+
+## Module 07
+
+GET /shelters returns data.items for signed-in users. Only operations may set include_closed=true or write. POST requires name, address, latitude, longitude, capacity, occupied and is_open. PATCH requires version and one or more of capacity, occupied or is_open. Both return the saved listing with remaining, updated_at and version. Invalid occupancy returns 422. A stale version returns 409. Reload before editing again.
+
+## Module 08
+
+All six resource and allocation routes above require operations access. Lists return data.items. Stock counts are integers. PATCH /resources/{id} requires the current stock version. POST /incidents/{id}/allocations requires the current incident version and a UUID Idempotency-Key. A matching retry returns the same allocation ID. Conflicting keys, invalid state, insufficient availability, stale versions and repeated settlements return 409. Reservation and settlement increment the incident and stock versions. Reload both before further changes.

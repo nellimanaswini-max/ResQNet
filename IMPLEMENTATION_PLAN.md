@@ -1,6 +1,6 @@
 ﻿# ResQNet implementation plan
 
-**Current state** — Foundation and authentication verified locally. Next milestone is the citizen dashboard.
+**Current state** — Resource management verified locally. Next milestone is AI-assisted incident analysis.
 
 Work in order. Before starting a module, confirm its acceptance criteria. Record the commit, checks run and outstanding limitations when marking it complete. Use the [workflow](docs/workflow.md) as the integration test.
 
@@ -8,13 +8,13 @@ Work in order. Before starting a module, confirm its acceptance criteria. Record
 | --- | --- | --- | --- |
 | 01 | Foundation | Clean install, web shell, API health check, database connection, first migration, lint and test commands documented | Complete |
 | 02 | Authentication | Citizen signup, managed staff accounts, login, refresh, logout and role isolation tests | Complete |
-| 03 | Citizen dashboard | Own reports only, empty state and accessible navigation. Use fixtures until 04 | Next |
-| 04 | Reporting | Form, map and manual coordinates, persisted report, retry protection and citizen timeline | Planned |
-| 05 | Operations | Filter queue, review priority manually, assign available volunteer and close eligible incident | Planned |
-| 06 | Volunteers | Update availability, accept or decline, start and complete own assignment. Verify citizen timeline | Planned |
-| 07 | Shelters | Operations updates capacity safely. Citizens see open shelters and last update | Planned |
-| 08 | Resources | Reserve, release and consume inventory. Concurrent requests cannot overbook | Planned |
-| 09 | AI | Review suggestions, record overrides and demonstrate manual fallback on model timeout | Planned |
+| 03 | Citizen dashboard | Own reports only, empty state and accessible navigation. Use fixtures until 04 | Complete |
+| 04 | Reporting | Form, map and manual coordinates, persisted report, retry protection and citizen timeline | Complete |
+| 05 | Operations | Filter queue, review priority manually, assign available volunteer and close eligible incident | Complete |
+| 06 | Volunteers | Update availability, accept or decline, start and complete own assignment. Verify citizen timeline | Complete |
+| 07 | Shelters | Operations updates capacity safely. Citizens see open shelters and last update | Complete |
+| 08 | Resources | Reserve, release and consume inventory. Concurrent requests cannot overbook | Complete |
+| 09 | AI | Review suggestions, record overrides and demonstrate manual fallback on model timeout | Next |
 | 10 | Analytics | Filter counts and resolution times by date. Reconcile with known fixture totals | Planned |
 | 11 | Notifications | Role-filtered events, read status and recovery after disconnect | Planned |
 | 12 | Public site | Landing page, role entry points and clear demo notice on mobile and desktop | Planned |
@@ -37,3 +37,23 @@ Next.js production build, lint and type checks passed. Two API tests passed with
 ## Module 02 verification
 
 Revision 0002 applied. Alembic check, five API tests, lint, type check and build passed. Edge at mobile width verified registration, sign-in, reload, citizen access, operations denial, logout and repeat login. Existing TestClient warning remains. No commit created.
+
+## Module 03 verification
+
+Lint, type checks, production build and five backend tests passed. Edge verified empty history, optional fixtures, timeline, search, filters, preview dialog, reload and logout. Checked horizontal overflow at 320, 390 and 1280 pixels. No incident API yet.
+
+## Module 04 verification
+
+Revision 0003 applied and checked. Six backend tests passed, including ownership and concurrent retries. Lint, type checking and production build passed. Edge verified map loading and selection, manual coordinates, validation, retry after a lost response, persistence and responsive history. The existing TestClient warning remains.
+
+## Modules 05 and 06 verification
+
+Migration 0004 applied and checked. Seven backend tests passed including concurrent assignment, decline, reassignment, privacy and closure. Frontend lint, type checking and production build passed. Edge verified the three-role journey through public resolution. Existing TestClient warning remains.
+
+## Module 07 verification
+
+Revision 0005 applied and checked. Eight backend tests passed including concurrent edits, permissions and occupancy limits. Frontend lint, type checks and production build passed. Edge confirmed creation, occupancy changes, full status, closure and reopening across desktop operations and mobile citizen views. Existing TestClient warning remains.
+
+## Module 08 verification
+
+Revision 0006 applied and checked. Nine backend tests passed, including concurrent reservation, insufficient stock, duplicate retry, settlement and closure. Frontend lint, type checking and production build passed. Edge verified the three-role flow with stock adjustment, release, consumption and closure. Existing TestClient warning remains.

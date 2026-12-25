@@ -35,3 +35,19 @@ Create users first, then volunteers, incidents and inventory, then dependent rec
 ## Module 02
 
 Revision 0002 creates users and sessions. Remaining tables are planned. Staff identity is stored in users until volunteer profiles are introduced.
+
+## Module 04
+
+Revision 0003 adds incidents and incident_events. Each incident stores its request_key with a unique constraint on citizen_id and request_key. Keys persist for the life of the row instead of expiring after 24 hours. The initial event and report commit together. Review and closure fields and general request_keys are deferred.
+
+## Revision 0004
+
+The demo stores availability directly on users, default false. Assignment volunteer_id references a volunteer user. Active partial unique indexes enforce one open task per incident and per volunteer. The assignment stores request_key and request_version for retries. Incidents gain reviewed_by, review_reason, resolved_at and public_summary. The internal reason and reviewer ID are excluded from citizen responses.
+
+## Revision 0005
+
+Shelters have positive capacity, integer occupancy between zero and capacity, bounded coordinates and an indexed is_open flag. Updates lock the row, check version and increment it. Remaining places are calculated on read and reported as zero when closed.
+
+## Revision 0006
+
+Resources are unique by name, unit and depot. Allocations reference the incident, resource and operator. Each stores the original incident version and a request key unique per operator. Reservation locks the incident then the resource before computing remaining stock. Settlement locks the incident, allocation and resource and changes the balance in one transaction.

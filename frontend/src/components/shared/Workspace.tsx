@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import CitizenDashboard from "@/components/citizen/CitizenDashboard";
+import Volunteer from "@/components/staff/Volunteer";
+import Operations from "@/components/staff/Operations";
 import { Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Role, workspace, signOut } from "@/lib/api";
 
-const labels = {citizen:"Citizen", volunteer:"Volunteer", operations:"Operations Center"};
 
 export default function Workspace({role}:{role:Role}) {
   const router = useRouter();
@@ -38,18 +40,15 @@ export default function Workspace({role}:{role:Role}) {
     catch { setMessage("Sign out failed. Please retry."); }
   }
 
-  return <main className="mx-auto max-w-3xl p-6 sm:py-16">
+  if (user && role === "citizen") return <CitizenDashboard key={user.email} name={user.display_name} exit={exit} message={message}/>;
+  return <main className="mx-auto max-w-6xl p-6 sm:py-16">
     <header className="mb-10 flex items-center gap-3 text-2xl font-bold"><Activity className="text-primary"/>ResQNet
+      {user && <span className="hidden text-sm font-normal sm:block">{user.display_name}</span>}
       <Button className="ml-auto" onClick={exit}>Sign out</Button>
     </header>
-    <section className="rounded-2xl bg-white p-8 shadow-sm" aria-live="polite">
-      {user && <>
-        <p className="font-semibold text-primary">{labels[user.role]} workspace</p>
-        <h1 className="my-4 text-3xl font-semibold">Welcome, {user.display_name}</h1>
-        <p className="break-all">Signed in as {user.email}</p>
-      </>}
-      {message || (!user && "Checking access…")}
-    </section>
-    <p className="mt-6 text-sm">Local demo · Dashboard tools are still in development. No emergency help can be dispatched.</p>
+    {user ? (role==="operations" ? <Operations key={user.email}/> : <Volunteer key={user.email}/>)
+      : <p role="status">{message || "Checking access…"}</p>}
+    {user && message && <p role="alert">{message}</p>}
+    <p className="mt-6 text-sm">Local demo · No emergency help can be dispatched.</p>
   </main>;
 }
